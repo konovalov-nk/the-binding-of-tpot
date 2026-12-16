@@ -64,6 +64,34 @@ async function fight(p, stage, id) {
   assert.equal(await p.locator('#loot button').count(),0)
 }
 
+async function strafe(p, mouse) {
+  const board = p.locator('#battle')
+  const rect = await board.boundingBox()
+  await p.keyboard.down('KeyA')
+  if (mouse) {
+    await p.mouse.move(rect.x + rect.width * .85, rect.y + rect.height * 124 / 232)
+    await p.mouse.down()
+  } else await p.keyboard.down('ArrowRight')
+  for (let i=0;i<5;i++) await p.clock.fastForward(100)
+  // Inspect the rendered centre lane: the cream kettle must be left of spawn
+  // and a cyan tear must have travelled to the right, with auto fire disabled.
+  const { moved, shotRight } = await board.evaluate(canvas => {
+    const data = canvas.getContext('2d').getImageData(0,108,400,32).data
+    let moved = 0, shotRight = 0
+    for (let i=0;i<data.length;i+=4) {
+      const x = i/4 % 400
+      if (x>135 && x<180 && data[i]>240 && data[i+1]>225 && data[i+2]>150) moved++
+      if (x>220 && x<340 && data[i]<100 && data[i+1]>180 && data[i+2]>230) shotRight++
+    }
+    return {moved,shotRight}
+  })
+  assert.ok(moved > 30 && shotRight > 5, `A + ${mouse ? 'LMB' : 'Right'}: ${moved} kettle pixels, ${shotRight} tear pixels`)
+  await shot(p,mouse ? 'mouse-strafe' : 'strafe')
+  if (mouse) await p.mouse.up()
+  else await p.keyboard.up('ArrowRight')
+  await p.keyboard.up('KeyA')
+}
+
 async function desktop(en) {
   const p = await open(false)
   p.en = en
@@ -122,12 +150,7 @@ async function desktop(en) {
   assert.match(await p.locator('#room').innerText(), /1 \/ 4/)
   assert.equal(await p.locator('#health img:not(.empty)').count(), 5)
   await p.keyboard.press('f')
-  await p.keyboard.down('KeyA')
-  await p.keyboard.down('ArrowRight')
-  for (let i=0;i<5;i++) await p.clock.fastForward(100)
-  await shot(p,'strafe')
-  await p.keyboard.up('KeyA')
-  await p.keyboard.up('ArrowRight')
+  await strafe(p,en)
   await p.evaluate(() => window.dispatchEvent(new Event('blur')))
   assert.equal(await p.locator('#heading').innerText(), t('Пауза','Pause'))
   await button(p,t('English','Русский')).click()
@@ -144,6 +167,12 @@ async function phone() {
   await shot(p, 'phone')
   await button(p,'Начать забег').tap()
   await p.locator('#pad').waitFor()
+  assert.ok(await p.evaluate(() => ['#room','#hint','#health','#tray span','#pad i','#aimPad i'].every(selector=>{
+    const style = getComputedStyle(document.querySelector(selector))
+    return style.pointerEvents === 'none' && style.userSelect === 'none'
+  })))
+  await p.locator('#mini').tap()
+  await button(p,'Назад').tap()
   const pad = await p.locator('#pad').boundingBox()
   const right = await p.locator('#aimPad').boundingBox()
   assert.equal(await p.locator('#battle').getAttribute('width'),'264')

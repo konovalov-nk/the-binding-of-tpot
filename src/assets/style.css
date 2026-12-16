@@ -31,7 +31,7 @@
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body, h1, h2, h3, p { margin: 0 }
-body { overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-tap-highlight-color: transparent }
+body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
 body, #stage { width: 100vw; height: 100dvh }
 button, a { color: inherit; cursor: pointer; touch-action: manipulation; font: inherit }
 button { border: 0; padding: 0; background: none }
@@ -152,6 +152,9 @@ button:active, .btn:active, a.offer:active { transform: translateY(2px); filter:
 
 /* The HUD scales with the playfield, outside its collision bounds. */
 #game { position: absolute; inset: 0; background: #100d25e8; display: grid; place-items: center; touch-action: none }
+#game, #game * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+#game :is(.strip, #tray, #touch, #gates, #loot), #game button > *, #game #touch i { pointer-events: none }
+#game button:enabled, #pad, #aimPad { pointer-events: auto }
 #frame {
   --px: min(100vw / 408, 100dvh / 328);
   --width: 400;
@@ -201,9 +204,8 @@ canvas { width: 100%; display: block }
   #sprint { font: 10em Tiny; width: 5em; height: 5em; border-width: .24em; background: #23546e; border-color: #82e1ed }
   #sprint.cool { opacity: .55 }
   #hint { max-width: 21em }
-  #frame:not(.portrait) #touch { position: absolute; inset: auto 0 0; padding: 0 3vw; opacity: .78; pointer-events: none; height: 35vh }
+  #frame:not(.portrait) #touch { position: absolute; inset: auto 0 0; padding: 0 3vw; opacity: .78; height: 35vh }
   #frame:not(.portrait) #sprint { position: absolute; bottom: 35vh; right: 4vw }
-  #frame:not(.portrait) #touch > * { pointer-events: auto }
 }
 #mini { display: grid; width: 37em; height: 21em; background: #211b36; padding: 2em; gap: 1em; border: 1em solid #79648c }
 #mini i { background: #80668e; min-width: 0; min-height: 0 }

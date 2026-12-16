@@ -347,10 +347,11 @@ function resetInput() {
   $('pad').firstChild.style.transform = ''
   $('aimPad').firstChild.style.transform = ''
 }
+const mouseAim = e => e.pointerType === 'mouse' && e.currentTarget === $('board')
 function direction(e) {
-  if (e.pointerType === 'mouse' && e.currentTarget === $('board')) {
+  if (mouseAim(e)) {
     const r = $('battle').getBoundingClientRect()
-    aim = { x: (e.clientX - r.x) * run.w / r.width, y: (e.clientY - r.y) * run.h / r.height }
+    aim = { id: e.pointerId, x: (e.clientX - r.x) * run.w / r.width, y: (e.clientY - r.y) * run.h / r.height }
     return
   }
   const shooting = e.currentTarget === $('aimPad')
@@ -363,10 +364,14 @@ function direction(e) {
   active.y = mag < 4 ? 0 : dy
   $(shooting ? 'aimPad' : 'pad').firstChild.style.transform = `translate(${dx * scale}px,${dy * scale}px)`
 }
+$('game').addEventListener('contextmenu', e => e.preventDefault())
 for (const el of [$('pad'), $('board'), $('aimPad')]) {
   el.addEventListener('pointerdown', e => {
     if (run?.phase !== 'play' || e.button !== 0 || e.target.closest('button')) return
+    e.preventDefault()
     el.setPointerCapture(e.pointerId)
+    // Mouse aim must never claim the movement stick, which takes priority over WASD.
+    if (mouseAim(e)) return direction(e)
     const rect = el.getBoundingClientRect()
     const pad = el !== $('board')
     const active = { id: e.pointerId, ox: pad ? rect.x + rect.width / 2 : e.clientX, oy: pad ? rect.y + rect.height / 2 : e.clientY }
@@ -376,12 +381,13 @@ for (const el of [$('pad'), $('board'), $('aimPad')]) {
   })
   el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) direction(e) })
   el.addEventListener('lostpointercapture', e => {
+    if (aim?.id === e.pointerId) aim = null
     if (fireStick?.id === e.pointerId) {
       fireStick = null
       $('aimPad').firstChild.style.transform = ''
     }
     if (stick?.id === e.pointerId) {
-      stick = aim = null
+      stick = null
       $('pad').firstChild.style.transform = ''
     }
   })
