@@ -1,5 +1,5 @@
 import { finalists, prices, temperatures } from './offers.js'
-import { directions, generate, seeded, stats } from './engine/floor.js'
+import { directions, entrySide, generate, seeded, stats } from './engine/floor.js'
 
 export const dashDelay = 1.35
 const circle = Math.PI * 2
@@ -66,15 +66,16 @@ export class Run {
     this.enter(this.map[0])
   }
   canTravel(id) {
-    return this.cell.cleared && id !== this.cell.id && !!this.map[id] &&
-      (this.map[id].cleared || this.cell.exits.includes(id))
+    return entrySide(this.map,this.cell,id) >= 0
   }
   travel(id) {
-    if (this.phase !== 'play' || !this.canTravel(id)) return false
-    this.enter(this.map[id])
+    if (this.phase !== 'play') return false
+    const side = entrySide(this.map,this.cell,id)
+    if (side < 0) return false
+    this.enter(this.map[id],side)
     return true
   }
-  enter(cell) {
+  enter(cell,side = -1) {
     this.cell = cell
     this.random = seeded(cell.seed)
     this.phase = 'play'
@@ -86,20 +87,43 @@ export class Run {
     this.particles = []
     this.hearts = cell.hearts ??= []
     this.boss = null
+    this.firing = null
     Object.assign(this.hero, {
       x: this.w / 2, y: this.h / 2 + (this.room === 3 ? 66 : 8),
       cooldown: 0, dash: 0, immune: 0, shot: 0, moving: false, last: -Math.PI / 2,
     })
-    if (cell.cleared) return
-    for (let i = 0; i < (this.room === 3 ? 2 : 4); i++) {
-      const x = this.w * (.22 + this.random() * .11)
-      const y = this.h * (.28 + this.random() * .12)
-      this.boxes.push({
-        x: i % 2 ? this.w - x : x, y: i < 2 ? y : this.h - y + 14, r: 12, hp: 6, flash: 0,
-      })
+    if (side >= 0) {
+      const {x,y} = this.doors[side]
+      const [dx,dy] = directions[side]
+      this.hero.x = x - dx * 23
+      this.hero.y = y - dy * 23
+      this.hero.last = Math.atan2(-dy,-dx)
+      if (dx) this.hero.facing = -dx
+      this.sound('door')
     }
+    if (cell.cleared) return
+    this.placeCrates()
     this.spawn(cell.monsters)
     this.sound(this.room === 3 ? 'king' : 'start')
+  }
+  placeCrates() {
+    // Keep the central cross clear between all four doorways.
+    const pattern = this.cell.id ? this.cell.seed % 4 : 0
+    const count = this.room === 3 ? 2 : 4
+    for (let i = 0; i < count; i++) {
+      const crate = this.cratePosition(i,pattern)
+      if (pattern === 3 && (i===1 || i===2)) continue
+      if (pattern === 3) this.boxes.push({...crate, x: crate.x + (i ? -25 : 25)})
+      this.boxes.push(crate)
+    }
+  }
+  cratePosition(i,pattern) {
+    let x = this.w * (.22 + this.random() * .11)
+    let y = this.h * (.28 + this.random() * .12)
+    if (pattern === 1) x = this.w / 2 - 48
+    if (pattern === 2) y = this.h / 2 - 24
+    if (pattern === 3) x = Math.min(x,this.w/2 - 71)
+    return { x: i % 2 ? this.w - x : x, y: i < 2 ? y : this.h - y + 14, r: 12, hp: 6, flash: 0 }
   }
   spawn(types) {
     const start = this.random() * circle
@@ -335,7 +359,8 @@ export class Run {
   }
   get loot() {
     if (!this.cell.cleared) return []
-    return this.cell.rewards.map((id,i) => ({ id, x: this.w / 2 + (i ? 36 : -36), y: this.h / 2 + 8 }))
+    // Leave both door-to-door lanes free so passing through doesn't pick for you.
+    return this.cell.rewards.map((id,i) => ({ id, x: this.w / 2 + (i ? 22 : -22), y: this.h / 2 + 28 }))
   }
   get doors() {
     return this.cell.exits.map((id,i) => ({
@@ -348,8 +373,13 @@ export class Run {
     if (!input.x && !input.y) return
     const item = this.loot.findIndex(o => distance(this.hero,o) < 14)
     if (item >= 0) this.take(item)
-    const door = this.doors.find((d,i) => d.id >= 0 && distance(this.hero,d) < 17 &&
-      directions[i][0] * (input.x || 0) + directions[i][1] * (input.y || 0) > 0)
+    const door = this.doors.find((d,i) => {
+      const [dx,dy] = directions[i]
+      const along = (d.x-this.hero.x)*dx + (d.y-this.hero.y)*dy
+      const across = (d.x-this.hero.x)*dy - (d.y-this.hero.y)*dx
+      return d.id >= 0 && along < 7 && Math.abs(across) <= 16 &&
+        dx * (input.x || 0) + dy * (input.y || 0) > 0
+    })
     if (door) this.travel(door.id)
   }
   resolve(input) {

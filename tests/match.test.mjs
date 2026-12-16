@@ -33,7 +33,7 @@ test('All 12 shopping paths can win by exploring, evading and taking upgrades', 
   for (let tier = 0; tier < 3; tier++) for (let mode = 0; mode < 2; mode++) for (let choice = 0; choice < 2; choice++) {
     const route = [tier, mode, choice]
     const run = new Run(34 + seen.size, choice === 1)
-    for (let i = 0; i < 15000 && run.phase === 'play'; i++) {
+    for (let i = 0; i < 24000 && run.phase === 'play'; i++) {
       if (run.cell.cleared) explore(run)
       if (run.phase === 'choice') {
         assert.equal(run.foes.length, 0)
@@ -46,9 +46,9 @@ test('All 12 shopping paths can win by exploring, evading and taking upgrades', 
       run.step(1/60, evade(run))
     }
     assert.equal(run.phase, 'won', `route ${route}`)
-    assert.equal([...run.perks.values()].reduce((a,b)=>a+b),15)
+    assert.equal([...run.perks.values()].reduce((a,b)=>a+b),27)
     assert.ok(run.boss.hp <= 0)
-    assert.ok(run.kills >= 56)
+    assert.ok(run.kills >= 113)
     const item = run.product
     assert.equal(item.adjustable, Boolean(mode))
     if (tier === 0) assert.ok(item.price <= 150)

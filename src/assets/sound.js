@@ -42,6 +42,7 @@ export function sound(event) {
     return
   }
   switch (event) {
+    case 'door': note(98, 56, .17, .08); note(330, 247, .12, .035, 'triangle', .07); break
     case 'click': note(460, 750, .11, .065); break
     case 'drop': note(510, 940, .062, .03, 'sine'); break
     case 'pop': note(300, 58, .12, .105); break

@@ -123,16 +123,27 @@ async function desktop(en) {
   await button(p,t('Продолжить','Resume')).click()
   await p.keyboard.press('f')
   const path = ['Coffeedesk',t('Только кипяток','Boil only'),'Fellow Clyde']
-  const routes = [[0,1,0,2],[0,1,2,3],[0,1,3,0,2,4],[0]]
+  const routes = [[0,1,2,3,4,0,5],[0,1,2,3,0,4,1,5,6,7],[0,1,2,3,4,8,6,2,5,7,9],[0]]
   for (let stage = 0; stage <= 3; stage++) {
     const visited = new Set()
     for (const id of routes[stage]) {
-      if (visited.size) {
+      if (id===1 && visited.size===1) {
+        const door = p.locator('#gates [data-id="1"]')
+        assert.ok(await door.isEnabled())
+        await door.click()
+        assert.equal(await p.locator('#gates button:enabled').count(),0)
+        await shot(p,`entry-${stage+1}`)
+      } else if (visited.size) {
         await p.keyboard.press('m')
-        if (id===1) await shot(p,`map-${stage+1}`)
+        if (id===2 && visited.size===2) await shot(p,`map-${stage+1}`)
         await p.locator(`.floorplan [data-id="${id}"]`).click()
       }
       if (!visited.has(id)) await fight(p,stage,id)
+      else {
+        assert.equal(await p.locator('#loot button').count(),0)
+        assert.ok(await p.locator('#gates button:enabled').count())
+        await shot(p,`return-${stage+1}`)
+      }
       visited.add(id)
     }
     if (stage<3) {

@@ -10,20 +10,23 @@ export function plan(run, mini = false) {
   const top = Math.min(...run.map.map(c => c.y))
   return run.map.map(c => {
     const cls = state(run,c)
-    const attrs = `class="${cls}" style="grid-area:${1+c.y-top}/${1+c.x-left}"`
+    const paths = [c.exits[1] >= 0 ? 'east' : '', c.exits[2] >= 0 ? 'south' : ''].join(' ')
+    const attrs = `class="${cls} ${paths}" style="grid-area:${1+c.y-top}/${1+c.x-left}"`
     if (mini) return `<i ${attrs}></i>`
     const mark = {here:image('pot'),clear:c.rewards.length ? '+' : '✓',unknown:'?'}[cls]
-    return `<button ${attrs} data-act="travel" data-id="${c.id}" ${run.canTravel(c.id) ? '' : 'disabled'}>${mark}</button>`
+    const name = `${t('Комната','Room')} ${c.id+1}`
+    return `<button ${attrs} data-act="travel" data-id="${c.id}" aria-label="${name}" ${run.canTravel(c.id) ? '' : 'disabled'}>${mark}</button>`
   }).join('')
 }
 export function mapHud(run) {
   $('mini').innerHTML = plan(run,true)
   $('mini').ariaLabel = $('mini').title = t('Карта (M)','Map (M)')
-  $('gates').innerHTML = run.doors.map(({id},i) => {
+  $('gates').innerHTML = run.cell.exits.map((id,i) => {
     if (id < 0) return ''
-    const point = [{x:run.w/2,y:14},{x:run.w-12,y:run.h/2+8},{x:run.w/2,y:run.h-10},{x:12,y:run.h/2+8}][i]
     const lock = !run.cell.cleared
-    return `<button style="${position(run,point)}" class="${state(run,run.map[id])}" data-act="travel" data-id="${id}" ${lock ? 'disabled' : ''}>${lock ? '×' : '↑→↓←'[i]}</button>`
+    const side = t(['Север','Восток','Юг','Запад'],['North','East','South','West'])[i]
+    const kind = run.map[id].cleared ? t('обратно','return') : t('новая комната','new room')
+    return `<button class="wall-${i}" data-act="travel" data-id="${id}" aria-label="${side}: ${kind}" ${lock ? 'disabled' : ''}></button>`
   }).join('')
   $('loot').innerHTML = run.loot.map((p,i) =>
     `<button style="${position(run,p)}" data-act="take" data-id="${i}" title="${perk(p.id)}">${image(icons[p.id])}</button>`).join('')

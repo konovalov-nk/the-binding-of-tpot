@@ -173,8 +173,10 @@ canvas { width: 100%; display: block }
 #room { text-align: center; position: absolute; left: 50%; transform: translateX(-50%); font-size: 9em; white-space: nowrap }
 #room b { color: var(--gold); margin-right: .9em; font-weight: normal }
 #health { max-width: 132em; flex-wrap: wrap }
+#health:has(img:nth-child(17)) img { width: 9em; height: 8em }
 #frame.portrait #health { max-width: 66em; flex-wrap: wrap }
 .portrait #health:has(img:nth-child(9)) img { width: 8em; height: 7em }
+.portrait #health:has(img:nth-child(19)) img { width: 6em; height: 6em }
 .portrait #health img { width: 11em; height: 10em }
 .portrait #room { font-size: 8.4em; line-height: 1.05; left: 44% }
 .portrait #room b { display: block; margin: 0 }
@@ -207,12 +209,15 @@ canvas { width: 100%; display: block }
   #frame:not(.portrait) #touch { position: absolute; inset: auto 0 0; padding: 0 3vw; opacity: .78; height: 35vh }
   #frame:not(.portrait) #sprint { position: absolute; bottom: 35vh; right: 4vw }
 }
-#mini { display: grid; width: 37em; height: 21em; background: #211b36; padding: 2em; gap: 1em; border: 1em solid #79648c }
+#mini { display: grid; width: 37em; height: 21em; background: #211b36; padding: 1em; gap: 1em; border: 1em solid #79648c }
 #mini i { background: #80668e; min-width: 0; min-height: 0 }
 #mini .clear { background: #56b5bc }
 #mini .here { background: var(--gold) }
-.floorplan { display: grid; gap: .35em; margin: 1em auto; width: fit-content }
-.floorplan button { width: min(3em,13vw); aspect-ratio: 1; background: #463453; border: 2px solid #af88ac; color: #fff1ca }
+.floorplan { --corridor: min(.97em, 3.2vw); display: grid; gap: var(--corridor); margin: 1em auto; width: fit-content }
+.floorplan button { position: relative; width: min(3em,12vw); aspect-ratio: 1; background: #463453; border: 2px solid #af88ac; color: #fff1ca; box-shadow: inset 0 0 0 3px #20172e }
+.floorplan .east::after, .floorplan .south::before { content: ''; position: absolute; background: #927496; pointer-events: none }
+.floorplan .east::after { top: 44%; left: calc(100% + 2px); width: var(--corridor); height: 12% }
+.floorplan .south::before { left: 44%; top: calc(100% + 2px); height: var(--corridor); width: 12% }
 .floorplan .clear { background: #20506a; border-color: #69d6db }
 .floorplan .here { background: #844134; border-color: var(--gold); color: var(--gold) }
 .floorplan .here img { width: 75%; height: auto }
@@ -221,9 +226,13 @@ canvas { width: 100%; display: block }
 .floorplan button:disabled { cursor: default }
 .floorplan button:enabled:hover { border-color: white; filter: brightness(1.3) }
 #gates button, #loot button { position: absolute; transform: translate(-50%,-50%); display: grid; place-items: center }
-#gates button { width: 1.85em; height: 1.65em; background: #27213d; border: .14em solid #83eedf; color: #9af9dd; font: 12em/1 monospace; box-shadow: 0 0 0 .11em #100c21 }
-#gates .clear { color: #c4add7; border-color: #907da3 }
-#gates button:disabled { color: #ff887a; border-color: #c35559; pointer-events: none; height: 1.2em; font-size: 9em }
+#gates button { width: 48em; height: 29em; left: 50% }
+#gates .wall-0 { height: 36em; top: 18em }
+#gates .wall-2 { top: calc(100% - 14.5em) }
+#gates :is(.wall-1,.wall-3) { top: calc(50% + 8em); height: 48em; width: 29em }
+#gates .wall-1 { left: calc(100% - 14.5em) }
+#gates .wall-3 { left: 14.5em }
+#gates button:enabled:hover { box-shadow: inset 0 0 7em #ffe29280 }
 #loot button { width: 21em; height: 21em; background: #40264b; box-shadow: 0 0 0 1em var(--gold), 0 0 10em #ffbf5190 }
 #loot img { width: 17em; height: 17em }
 #tray { height: 27em; display: flex; align-items: center; justify-content: center; gap: 4em; color: #d3c4e7 }

@@ -100,6 +100,8 @@ function help() {
     <p>${t('Победи Короля накипи и выбери чайник с доставкой по Варшаве.','Beat the Limescale King and find a kettle for home delivery in Warsaw.')}</p>
     <div class="enemies">${enemies.map((id,i)=>`<span>${image(id)}${names[i]}</span>`).join('')}</div>
     <div class="controls">${movement}</div>
+    <p>${t('Золотой свет ведёт к врагам, бирюзовый — в знакомую комнату. Возвращайся за оставленной добычей через двери или с карты.',
+      'Gold leads to enemies, teal to a cleared room. Return for loot through a door or via the map.')}</p>
     <p>${t('Разбей ящик, чтобы найти сердце. Зачисти комнату, подбери одно усиление (1/2) и иди в дверь. Повторы складываются. Зачисти этаж целиком и выбери фильтр с бонусом (E).',
       'Break crates for hearts. Clear a room, take one upgrade (1/2) and enter a door. Duplicates stack. Clear the whole floor to choose a kettle filter with a bonus (E).')}</p>
     <div class="row">${run ? btn('back',t('Назад','Back')) : startBtn()}</div>`, true)
@@ -188,6 +190,7 @@ function mapMenu() {
   const guide = t('Выбери соседнюю или зачищенную комнату','Choose an adjacent or cleared room')
   show('map',district(run.room),`
     <p>${run.cell.cleared ? guide : lock}</p>
+    <div class="eyebrow">${t('Зачищено','Cleared')}: ${run.map.filter(c=>c.cleared).length} / ${run.map.length}</div>
     <div class="floorplan">${plan(run)}</div>
     <small>${t('? враги · ✓ чисто · + добыча','? enemies · ✓ clear · + loot')}</small>
     <div class="row">${btn('resume',t('Назад','Back'))}</div>`, true)

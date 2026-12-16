@@ -21,12 +21,22 @@ export async function createView() {
     canvas: $('battle'), width: 400, height: 232, autoStart: false,
     preference: 'canvas', roundPixels: true, antialias: false, background: '#100e24',
   })
-  const [sheet, hall, tower] = await Promise.all(['actors', 'hall', 'tower'].map(load))
+  const [sheet, hall, tower, gates] = await Promise.all(['actors', 'hall', 'tower', 'doors'].map(load))
   const atlas = Array.from({ length: 24 }, (_, i) => new Texture({
     source: sheet.source, frame: new Rectangle(i % 8 * 40, Math.floor(i / 8) * 40, 40, 40),
   }))
   const floor = new Sprite(hall)
   app.stage.addChild(floor)
+  // Four wall orientations, each with a portcullis and two lit passages.
+  const doors = Array.from({length: 4}, (_, side) => {
+    const textures = [0,1,2].map(state => new Texture({
+      source: gates.source, frame: new Rectangle(state * 64, side * 64, 64, 64),
+    }))
+    const sprite = new Sprite(textures[0])
+    sprite.anchor.set(.5)
+    app.stage.addChild(sprite)
+    return {sprite,textures}
+  })
   const pool = []
   let count, lights, hp, cell, mapState
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -59,6 +69,16 @@ export async function createView() {
     cell = run.cell
     mapState = hp = null
   }
+  function drawDoors(run) {
+    for (const [i,id] of run.cell.exits.entries()) {
+      const { sprite, textures } = doors[i]
+      sprite.visible = id >= 0
+      if (!sprite.visible) continue
+      const state = run.cell.cleared ? 1 + Number(run.map[id].cleared) : 0
+      sprite.texture = textures[state]
+      sprite.position.set(...[[run.w/2,32],[run.w-32,run.h/2+8],[run.w/2,run.h-32],[32,run.h/2+8]][i])
+    }
+  }
   function hud(run) {
     const p = run.hero
     if (hp !== p.hp || $('health').children.length !== p.max) {
@@ -69,11 +89,6 @@ export async function createView() {
     $('dash').firstChild.style.transform = `scaleX(${1 - p.cooldown / dashDelay})`
     $('sprint').classList.toggle('cool', p.cooldown > 0)
     $('flash').style.opacity = reduced ? 0 : run.shake * 4
-    const key = `${cell.cleared}-${cell.rewards.length}-${run.auto}`
-    if (key !== mapState) {
-      mapHud(run)
-      mapState = key
-    }
     const bossAlive = run.boss?.hp > 0
     $('hint').hidden = bossAlive
     $('boss').hidden = !bossAlive
@@ -115,6 +130,12 @@ export async function createView() {
   }
   function render(run, refresh = false) {
     if (refresh || run.cell !== cell) enter(run)
+    const key = `${cell.cleared}-${cell.rewards.length}-${run.auto}`
+    if (key !== mapState) {
+      drawDoors(run)
+      mapHud(run)
+      mapState = key
+    }
     count = 0
     const p = run.hero, t = run.time
     const shake = reduced ? 0 : Math.round(Math.sin(t * 122) * run.shake * 16)

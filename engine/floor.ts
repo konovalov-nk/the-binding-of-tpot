@@ -46,23 +46,52 @@ function neighbors(p: Point) {
 }
 const same = (p: Point, q: Point) => p.x === q.x && p.y === q.y
 
-// Grow outwards from the connected frontier. Touching cells always share a door.
+// Begin with a circuit, then grow branches. Keep a dead end for backtracking
+// and a compact footprint so the whole map remains tappable on a phone.
+function layout(rng: Random, floor: number): Point[] {
+  const cells = [{x:0, y:0}]
+  if (floor === 3) return cells
+  const count = [6,8,10][floor]
+  const side = Math.floor(rng() * 4)
+  const [x,y] = directions[side]
+  const [dx,dy] = directions[(side + 1) % 4]
+  cells.push({x,y}, {x:x+dx,y:y+dy}, {x:dx,y:dy})
+  const occupied = (p: Point) => cells.some(c => same(p,c))
+  while (cells.length < count) {
+    const frontier = cells.flatMap(neighbors).filter(p => !occupied(p))
+    const tips = frontier.filter(p => neighbors(p).filter(occupied).length === 1)
+    const candidates = cells.length === count-1 || rng() < .6 ? tips : frontier
+    const compact = candidates.filter(p => cells.every(c => Math.abs(c.x-p.x)<5 && Math.abs(c.y-p.y)<5))
+    cells.push(pick(rng, compact.length ? compact : candidates))
+  }
+  return cells
+}
+
+// For a map shortcut, use the last door of the shortest cleared route.
+// An unexplored room may only be entered directly from a neighbour.
+export function entrySide(rooms: Room[], start: Room, target: number): number {
+  if (!start.cleared || !rooms[target] || target === start.id) return -1
+  const queue = new Set([start])
+  for (const cell of queue) {
+    if (cell.exits.includes(target)) return rooms[target].exits.indexOf(cell.id)
+    if (!rooms[target].cleared) return -1
+    for (const id of cell.exits) {
+      if (rooms[id]?.cleared) queue.add(rooms[id])
+    }
+  }
+  return -1
+}
+
 export function generate(seed: number, floor: number): Room[] {
   const rng = seeded(seed ^ Math.imul(floor + 1, 0x9e3779b9))
-  const rooms: Room[] = []
-  const count = floor === 3 ? 1 : 3 + floor
-  for (let id = 0; id < count; id++) {
-    const frontier = rooms.flatMap(neighbors).filter(p => !rooms.some(r => same(p,r)))
-    const pos = id ? pick(rng, frontier) : {x: 0, y: 0}
+  const positions = layout(seeded(Math.imul(seed + 1, 0x85ebca6b) ^ Math.imul(floor,0x27d4eb2d)), floor)
+  return positions.map((pos,id) => {
     const first = pick(rng, relics)
-    rooms.push({
-      ...pos, id, seed: Math.floor(rng() * 2 ** 32), cleared: false, exits: [],
+    return {
+      ...pos, id, seed: Math.floor(rng() * 2 ** 32), cleared: false,
+      exits: neighbors(pos).map(p => positions.findIndex(r => same(p,r))),
       monsters: encounter(rng, floor, id),
       rewards: floor === 3 ? [] : [first, pick<Relic>(rng, [...relics.filter(r => r !== first), 'burn'])],
-    })
-  }
-  for (const room of rooms) {
-    room.exits = neighbors(room).map(p => rooms.findIndex(r => same(r,p)))
-  }
-  return rooms
+    }
+  })
 }
