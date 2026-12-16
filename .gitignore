@@ -1,0 +1,11 @@
+/node_modules/
+/public/
+/.sitekit-*/
+.env
+.env.*
+/.coherence/runs/
+/.coherence/project.toml
+/src/assets/vendor/
+/src/assets/engine/
+/.scannerwork/
+/the-binding-of-tpot.html

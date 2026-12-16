@@ -1,0 +1,30 @@
+{
+  "name": "the-binding-of-tpot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "node tools/vendor.mjs && tsc",
+    "build": "tsc && sitekit build",
+    "portable": "npm run build && node tools/portable.mjs",
+    "dev": "tsc && sitekit dev",
+    "test": "tsc && node --test tests/*.test.mjs",
+    "test:browser": "npm run build && node tests/browser.mjs",
+    "quality": "tsc --noEmit && eslint engine src/assets --max-warnings 0",
+    "check": "npm run quality && npm test && npm run test:browser",
+    "specs:restore": "node tools/restore.mjs",
+    "check:stock": "node tools/check-stock.mjs"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "5.3.1",
+    "@fontsource/tiny5": "5.3.2",
+    "pixi.js": "8.23.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "8.76.0",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "eslint-plugin-sonarjs": "3.0.7",
+    "playwright": "1.66.0",
+    "typescript": "5.9.3"
+  }
+}
