@@ -1,163 +1,177 @@
-# [The Binding of Tpot](https://the-binding-of-tpot.br11k.dev/)
+# The Binding of Tpot
 
-2D-рогалик на PixiJS. Три этажа Варшавы (6, 8 и 10 комнат) и зал Короля
-накипи. Двери открываются, когда в комнате не осталось врагов. Выбирай
-один из двух предметов: все девять эффектов можно сочетать и накапливать.
-На каждом этаже есть развилки, кольцевой маршрут и тупики. Золотой свет
-из двери ведёт к врагам, бирюзовый — в зачищенную комнату. Иди в проём
-или нажми на него: чайник войдёт с противоположной стороны соседней комнаты.
-С карты можно вернуться за добычей по кратчайшему пути через зачищенные
-комнаты. Предметы и разбитые ящики сохраняют состояние до конца этажа.
-После каждого этажа выбери фильтр с бонусом: бюджет или Coffeedesk,
-режим нагрева, затем модель. После победы появится прямая ссылка на товар.
-Каталог доступен из меню. Язык RU/EN меняется в меню и в паузе.
+Play as a kettle in a pixel-art roguelike set in Warsaw. Fight through 25 rooms,
+defeat the Limescale King, and get a link to a real electric kettle available
+for home delivery in Warsaw.
 
-**Играть локально:** после `npm run portable` открыть `the-binding-of-tpot.html` в браузере. Внутри игры
-нет сетевых запросов к магазинам. Интернет нужен для перехода к продавцу.
+**[Play in your browser](https://the-binding-of-tpot.br11k.dev/)** ·
+[Roadmap](https://github.com/konovalov-nk/the-binding-of-tpot/issues/7) ·
+[Good first issue: replay a map by seed](https://github.com/konovalov-nk/the-binding-of-tpot/issues/1)
 
-| Действие | Клавиши |
+The game starts in Russian. Select **EN** in the main menu or **English** on
+the pause screen to switch languages. You can browse the kettle catalog from
+the main menu without starting a run.
+
+## How to play
+
+The first three floors have 6, 8 and 10 rooms, followed by the boss arena.
+Each floor has branches, loops and dead ends. Defeat every enemy in a room
+to open the doors and reveal two upgrades. Pick one or come back for it
+later. All nine effects stack and work together.
+
+**Gold doors** lead to unexplored rooms. **Teal doors** lead back to cleared
+rooms. Walk through a doorway or click it to enter the next room from the
+opposite side. The map lets you return by the shortest route through cleared
+rooms. Loot stays where you left it and broken crates stay broken until you
+leave the floor.
+
+Each time you clear a floor, choose a filter to narrow down your kettle search
+and earn a combat bonus. Choose a budget or Coffeedesk first, then a heating
+mode, then a model. Beat the boss to reveal the product link.
+
+| Action | Controls |
 |---|---|
-| Движение | WASD |
-| Стрельба слезами | Удерживать стрелку, для точного прицела — ЛКМ |
-| Рывок / автоогонь | Пробел / F |
-| Карта / пауза | M / Esc или P |
-| Подобрать предмет | Подойти, нажать на предмет или 1/2 |
-| Перейти на следующий этаж | E, затем номер варианта |
+| Move | WASD |
+| Fire tears | Hold an arrow key, or hold the left mouse button to aim |
+| Dash / toggle auto fire | Space / F |
+| Map / pause | M / Esc or P |
+| Pick up an upgrade | Walk up to it, click it or press 1 or 2 |
+| Advance to the next floor | Press E, then the number of your choice |
 
-На телефоне левый стик отвечает за движение, правый за огонь.
-Коснись мини-карты, чтобы увидеть комнаты и доступные переходы.
+On mobile, use the left stick to move and the right stick to fire. Tap the
+minimap to see the rooms and available routes.
 
-## Как устроена игра
+## Build and run
 
-[Roadmap в GitHub Issues](https://github.com/konovalov-nk/the-binding-of-tpot/issues/7) ·
-[Первая задача: повтор карты по seed](https://github.com/konovalov-nk/the-binding-of-tpot/issues/1)
+Install Node.js 22.12 or later, npm and [sitekit](https://github.com/konovalov-nk/sitekit-cli).
 
-Начни с `Run.step()` в [engine/game.ts](engine/game.ts). Это один шаг симуляции
-длительностью 1/60 секунды. За него герой двигается и стреляет, враги отвечают,
-снаряды сталкиваются с целями. Только после этого игра решает, кто погиб и
-пора ли открыть двери. Порядок важен: если погибли и герой, и последний
-противник, засчитывается поражение.
+```sh
+npm ci
+npm run dev       # Start the sitekit preview server
+npm run build     # Build the static site in public/
+npm run portable  # Create the-binding-of-tpot.html
+```
+
+`npm ci` copies PixiJS, fonts and licenses into `src/assets/vendor/` and
+compiles `engine/*.ts` into `src/assets/engine/`. When editing TypeScript,
+run `npx tsc --watch` in a second terminal alongside the preview server.
+
+**Play offline:** open `the-binding-of-tpot.html` in a browser after running
+`npm run portable`. The game uses a local catalog. You only need an internet
+connection to visit a retailer.
+
+## How the game works
+
+Start with `Run.step()` in [engine/game.ts](engine/game.ts). Each step covers
+1/60 of a second. The hero moves and shoots, enemies respond, and projectiles
+hit their targets. The game then resolves deaths and decides whether to open
+the doors. Order matters: if the hero and the last enemy die on the same
+step, the player loses.
 
 ```text
-Клавиатура, мышь, стики → src/assets/input.js → app.js
+Keyboard, mouse, touch → src/assets/input.js → app.js
                                                  ↓
                              engine/input.ts → Run.step(dt, input)
                                                  ↓
-                        render.js + actors.js ← состояние → screens.js + map.js
+                      render.js + actors.js ← game state → screens.js + map.js
 ```
 
-`app.js` вызывает `advance()` по часам браузера и рисует один кадр после
-накопившихся шагов. В `engine/` нет DOM и PixiJS. Звуки передаются наружу
-по имени события через `run.sound`. Поэтому бой можно запустить в Node:
+`app.js` passes elapsed browser time to `advance()` and renders one frame
+after all pending steps. The simulation in `engine/` has no DOM or PixiJS
+dependencies. It sends named sound events through `run.sound`. You can
+therefore run combat directly in Node. After `npm ci`, try this from the
+repository root:
 
-```js
-// После npm ci: node --input-type=module
+```sh
+node --input-type=module <<'JS'
 import { Run } from './src/assets/engine/game.js'
 import { tick } from './src/assets/engine/input.js'
 
 const run = new Run(6)
 for (let i = 0; i < 60; i++) run.step(tick, { x: -1, fire: [1, 0] })
 console.log(run.hero.x, run.hero.hp, run.shots.length)
+JS
 ```
 
-| Что изменить | Где искать | Чем проверить |
+| Change | Where to start | Tests |
 |---|---|---|
-| Генерация, маршруты и входы | `engine/floor.ts`, `Run.travel()` | `tests/campaign.test.mjs` |
-| Новый враг | `stats` и `encounter()` в `engine/floor.ts`, поведение в `engine/enemies.ts` | `tests/combat.test.mjs` |
-| Предмет | `relics` в `floor.ts`, `Run.grant()`, `player.ts` или `projectiles.ts`; описание в `lang.js`, значок в `map.js` | `tests/combat.test.mjs`, `tests/match.test.mjs` |
-| Коллизии и ящики | `engine/arena.ts` | `tests/campaign.test.mjs` |
-| Спрайты и эффекты | `src/assets/art/actors.png` (кадры 40×40), `actors.js`, `render.js`, `engine/particles.ts` | `tests/browser.mjs` |
-| Звуки атак | `src/assets/sound.js`: событие → ноты Web Audio | `tests/sound.test.mjs` |
-| Экраны и текст | `src/assets/screens.js`, `map.js`, `lang.js` | `tests/browser.mjs` на RU/EN |
+| Floor generation, routes and entrances | `engine/floor.ts`, `Run.travel()` | `tests/campaign.test.mjs` |
+| New enemy | `stats` and `encounter()` in `engine/floor.ts`, behavior in `engine/enemies.ts` | `tests/combat.test.mjs` |
+| Upgrade | `relics` in `floor.ts`, `Run.grant()`, `player.ts` or `projectiles.ts`; description in `lang.js`, icon in `map.js` | `tests/combat.test.mjs`, `tests/match.test.mjs` |
+| Collisions and crates | `engine/arena.ts` | `tests/campaign.test.mjs` |
+| Sprites and effects | `src/assets/art/actors.png` (40×40 frames), `actors.js`, `render.js`, `engine/particles.ts` | `tests/browser.mjs` |
+| Attack sounds | `src/assets/sound.js` maps events to Web Audio notes | `tests/sound.test.mjs` |
+| Screens and text | `src/assets/screens.js`, `map.js`, `lang.js` | `tests/browser.mjs` in both languages |
 
-Например, для нового стрелка сначала проверь в `combat.test.mjs`, сколько
-снарядов он выпускает и когда стреляет снова. Затем добавь кадры, подсказку
-в `help()` и звук. Для решений, влияющих на бой, используй `run.random()`;
-случайные искры или ноты должны брать числа отдельно, иначе они поменяют
-следующую награду или позицию врага при том же seed.
+For example, when adding a ranged enemy, first test its projectile count and
+time between shots in `combat.test.mjs`. Then add animation frames, a hint
+in `help()` and a sound. Use `run.random()` for decisions that affect combat.
+Use a separate source of randomness for sparks and sounds so they cannot
+change enemy positions or loot for a given seed.
 
-## Сборка
+## Kettle catalog
 
-Node.js 22.12+, npm и установленный [sitekit](https://github.com/konovalov-nk/sitekit-cli).
-`npm ci` копирует PixiJS, шрифты и лицензии в `src/assets/vendor/` и
-компилирует `engine/*.ts` в `src/assets/engine/`. При правках TypeScript
-в режиме разработки запусти `npx tsc --watch` во втором терминале.
-
-```sh
-npm ci
-npm run dev       # предпросмотр sitekit
-npm run build     # статическая версия в public/
-npm run portable  # один автономный файл the-binding-of-tpot.html
-```
-
-Для публикации `the-binding-of-tpot.br11k.dev` нужны аккаунт pgs.sh с
-зарегистрированным SSH-ключом и токен Cloudflare для зоны `br11k.dev`.
-В `sitekit` можно один раз импортировать настройки из своего файла с
-`PGS_USER`, `CLOUDFLARE_API_TOKEN` и при необходимости `PGS_IDENTITY`:
-
-```sh
-sitekit setup /путь/к/настройкам.env
-npm run check
-sitekit publish --dry-run
-sitekit publish
-```
-
-## Магазины
-
-`engine/offers.ts` — снимок цен и наличия, а не запрос при каждом запуске.
-Цены указаны без доставки. При заказе выбрать **Kurier** и ввести индекс в
-Варшаве. Условия: [Morele](https://www.morele.net/sposoby-dostawy-i-platnosci/),
-[Mi Store](https://mi-store.pl/Dostawa-i-platnosci-clinks-pol-42.html),
+[engine/offers.ts](engine/offers.ts) contains a dated snapshot of prices and
+stock. Prices exclude delivery. At checkout, select **Kurier** and enter
+your Warsaw postal code to confirm shipping costs and delivery dates.
+See the delivery terms for [Morele](https://www.morele.net/sposoby-dostawy-i-platnosci/),
+[Mi Store](https://mi-store.pl/Dostawa-i-platnosci-clinks-pol-42.html) and
 [Coffeedesk](https://www.coffeedesk.pl/obsluga-klienta/dostawa-i-platnosci/).
-Для Sage STM800 объём 1,5 л относится к нагреву воды, для заваривания — 1,2 л.
+The Sage STM800 holds 1.5 L when heating water and 1.2 L when brewing tea.
 
-`npm run check:stock` проверяет статус InStock и цену в PLN по разметке
-товарных страниц, а также присутствие курьера в условиях доставки магазинов.
-Перед обновлением даты вручную сверить характеристики и тарифы. Если цена
-перешла в другую категорию, пересмотреть пары и прогнать `npm test`.
+Run `npm run check:stock` to verify `InStock` status and prices in PLN against
+product page metadata and check the delivery terms for courier service.
+Review specifications and shipping rates manually before updating the snapshot
+date. If a price crosses a budget threshold, review the product pairs and run
+`npm test`.
 
-## Проверки и Coherence
+## Tests and code quality
 
 ```sh
 npm test
-npm run format    # применить Prettier
+npm run format    # Apply Prettier
 npm run quality
 npx playwright install chromium --only-shell
 npm run test:browser
 node tests/browser.mjs https://the-binding-of-tpot.br11k.dev/
 ```
 
-`npm run check` объединяет `quality`, тесты, сборку и Playwright.
-GitHub Actions выполняет `npm run quality` и `npm test` на push и pull request.
-В `quality` входят TypeScript strict, ESLint с SonarJS и проверка Prettier.
-Для исходников, тестов и инструментов действуют лимиты **5 единиц когнитивной
-сложности и 60 строк на функцию** (без пустых строк и комментариев).
-В `engine/` разрешены статические импорты соседних модулей. `tests/quality.test.mjs`
-проверяет запреты на примерах, включая границу между 5 и 6.
+`npm run check` runs the quality checks, tests, build and Playwright suite.
+GitHub Actions runs `npm run quality` and `npm test` on pushes and pull requests.
 
-Для [серверного Quality Gate](https://github.com/konovalov-nk/the-binding-of-tpot/issues/6)
-задай в GitHub Actions секрет `SONAR_TOKEN`, переменную `SONAR_ORGANIZATION`
-для Cloud или `SONAR_HOST_URL` для своего сервера, затем `SONAR_PROJECT_KEY`
-для включения задания `sonar`. Исключения заданы в `sonar-project.properties`;
-порог правила S3776 на сервере задаётся в профилях JS и TS.
-Локальная проверка секретов:
-`sonar analyze secrets engine src/assets/*.js tests tools`.
+`quality` checks strict TypeScript, ESLint with SonarJS, and Prettier formatting.
+Source files, tests and tools share two limits per function: **5 points of
+cognitive complexity and 60 lines** excluding blank lines and comments.
+Modules in `engine/` can only import sibling modules statically.
+`tests/quality.test.mjs` checks these rules with examples, including functions
+that score 5 and 6.
 
-Для браузерного теста нужен Python 3 (локальный HTTP-сервер). Playwright
-проходит все 25 комнат на обоих языках до Fellow Clyde с автоогнём,
-проверяет ссылку, перезапуск, ручное управление и два стика. Скриншоты —
-`.coherence/runs/browser/` или `.coherence/runs/published/` для внешнего URL.
+To enable the [SonarQube quality gate](https://github.com/konovalov-nk/the-binding-of-tpot/issues/6),
+add `SONAR_TOKEN` as a GitHub Actions secret. Set `SONAR_ORGANIZATION` for
+Cloud or `SONAR_HOST_URL` for a self-hosted server, then set `SONAR_PROJECT_KEY`
+to enable the `sonar` job. Configure exclusions in `sonar-project.properties`
+and the S3776 threshold in the JavaScript and TypeScript quality profiles.
+To scan for secrets locally, run `sonar analyze secrets engine src/assets/*.js tests tools`.
 
-В `.coherence/catalog.jsonl` — 9 спецификаций, 11 зависимостей `depends_on`,
-16 критериев приёмки и связи `verified_by` с командами:
+The local browser suite uses Python 3 to serve the site. Playwright clears
+all 25 rooms in both languages with auto fire, selects the Fellow Clyde and
+checks the store link, restart, manual controls and both touch sticks.
+Screenshots go to `.coherence/runs/browser/` for local tests and
+`.coherence/runs/published/` for an external URL.
 
-| Slug | Уровень Coherence | SPEC-tpot-… |
+## Coherence specifications
+
+[.coherence/catalog.jsonl](.coherence/catalog.jsonl) contains 9 specifications,
+11 `depends_on` relationships, 16 acceptance criteria and their `verified_by`
+links to test commands.
+
+| Slugs | Coherence level | `SPEC-tpot-` suffixes |
 |---|---|---|
 | `gameplay/run`, `gameplay/exploration`, `gameplay/kettles` | product | run, explore, shop |
 | `system/floors`, `system/combat`, `system/render` | system | floors, combat, view |
 | `foundation/input`, `foundation/audio`, `foundation/build` | foundation | input, audio, build |
 
-Проверка всех спек (для `shop` нужен интернет):
+To verify all specifications (`shop` requires internet access):
 
 ```sh
 for spec in run explore shop floors combat view input audio build; do
@@ -165,13 +179,28 @@ for spec in run explore shop floors combat view input audio build; do
 done
 ```
 
-В новом клоне с пустым каталогом и запущенным пользовательским Dolt
-(`$XDG_RUNTIME_DIR/coherence/dolt.tcp_port`): скрипт передаёт записи
-`coherence-bootstrap`, а связи импортирует через `dolt sql`, так как
-текущая версия импортёра пропускает обязательное поле `spec_relations.note`.
+To restore the catalog in a fresh clone, start with an empty database and
+a running user-level Dolt server (`$XDG_RUNTIME_DIR/coherence/dolt.tcp_port`).
+The restore script imports records through `coherence-bootstrap` and uses
+`dolt sql` for relationships because the importer currently omits the
+required `spec_relations.note` field.
 
 ```sh
 coherence-bootstrap project init --slug binding-of-tpot
 coherence-bootstrap migrate
 npm run specs:restore
+```
+
+## Publishing
+
+Publishing to `the-binding-of-tpot.br11k.dev` requires a pgs.sh account with
+a registered SSH key and a Cloudflare token for the `br11k.dev` zone. Import
+`PGS_USER`, `CLOUDFLARE_API_TOKEN` and optionally `PGS_IDENTITY` from a
+local environment file once with `sitekit setup`.
+
+```sh
+sitekit setup /path/to/settings.env
+npm run check
+sitekit publish --dry-run
+sitekit publish
 ```
