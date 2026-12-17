@@ -1,6 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": [],
+    "rootDir": "engine",
+    "verbatimModuleSyntax": true,
     "module": "NodeNext",
     "strict": true,
     "noEmitOnError": true,

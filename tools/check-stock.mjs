@@ -1,4 +1,4 @@
-import { offers, stores } from '../src/assets/offers.js'
+import { offers, stores } from '../src/assets/engine/offers.js'
 import assert from 'node:assert/strict'
 
 // Run on demand, outside the browser: the storefronts don't expose a CORS API.
@@ -18,20 +18,28 @@ async function product(item) {
   const field = name => offer[name] ?? offer[`s:${name}`]
   assert.match(field('availability'), /schema\.org\/InStock$/)
   assert.equal(field('priceCurrency'), 'PLN')
-  assert.equal(Number(field('price')), item.price, `Check ${item.name}: ${field('price')} PLN, expected ${item.price}`)
+  assert.equal(
+    Number(field('price')),
+    item.price,
+    `Check ${item.name}: ${field('price')} PLN, expected ${item.price}`,
+  )
   const capacity = data.additionalProperty?.find(p => p.name === 'Pojemność')?.value
   if (capacity) assert.equal(parseFloat(capacity), item.litres)
   const country = offer.shippingDetails?.shippingDestination?.addressCountry
   if (country) assert.equal(country, 'PL')
-  console.log(`InStock  ${item.store}  ${item.name}  ${item.litres} L  ${item.price.toFixed(2)} PLN`)
+  console.log(
+    `InStock  ${item.store}  ${item.name}  ${item.litres} L  ${item.price.toFixed(2)} PLN`,
+  )
 }
 console.log(`Storefront check: ${new Date().toISOString()}`)
-const checks = await Promise.allSettled(Object.entries(stores).map(async ([name, store]) => {
-  const terms = await load(store.terms)
-  assert.match(terms, /Kurier\s+(DPD|InPost)/i)
-  console.log(`Courier  ${name}  ${store.terms}`)
-  for (const item of offers.filter(o => o.store === name)) await product(item)
-}))
+const checks = await Promise.allSettled(
+  Object.entries(stores).map(async ([name, store]) => {
+    const terms = await load(store.terms)
+    assert.match(terms, /Kurier\s+(DPD|InPost)/i)
+    console.log(`Courier  ${name}  ${store.terms}`)
+    for (const item of offers.filter(o => o.store === name)) await product(item)
+  }),
+)
 for (const check of checks) {
   if (check.status === 'rejected') {
     console.error(check.reason)

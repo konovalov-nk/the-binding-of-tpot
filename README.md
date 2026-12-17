@@ -27,6 +27,55 @@
 На телефоне левый стик отвечает за движение, правый за огонь.
 Коснись мини-карты, чтобы увидеть комнаты и доступные переходы.
 
+## Как устроена игра
+
+[Roadmap в GitHub Issues](https://github.com/konovalov-nk/the-binding-of-tpot/issues/7) ·
+[Первая задача: повтор карты по seed](https://github.com/konovalov-nk/the-binding-of-tpot/issues/1)
+
+Начни с `Run.step()` в [engine/game.ts](engine/game.ts). Это один шаг симуляции
+длительностью 1/60 секунды. За него герой двигается и стреляет, враги отвечают,
+снаряды сталкиваются с целями. Только после этого игра решает, кто погиб и
+пора ли открыть двери. Порядок важен: если погибли и герой, и последний
+противник, засчитывается поражение.
+
+```text
+Клавиатура, мышь, стики → src/assets/input.js → app.js
+                                                 ↓
+                             engine/input.ts → Run.step(dt, input)
+                                                 ↓
+                        render.js + actors.js ← состояние → screens.js + map.js
+```
+
+`app.js` вызывает `advance()` по часам браузера и рисует один кадр после
+накопившихся шагов. В `engine/` нет DOM и PixiJS. Звуки передаются наружу
+по имени события через `run.sound`. Поэтому бой можно запустить в Node:
+
+```js
+// После npm ci: node --input-type=module
+import { Run } from './src/assets/engine/game.js'
+import { tick } from './src/assets/engine/input.js'
+
+const run = new Run(6)
+for (let i = 0; i < 60; i++) run.step(tick, { x: -1, fire: [1, 0] })
+console.log(run.hero.x, run.hero.hp, run.shots.length)
+```
+
+| Что изменить | Где искать | Чем проверить |
+|---|---|---|
+| Генерация, маршруты и входы | `engine/floor.ts`, `Run.travel()` | `tests/campaign.test.mjs` |
+| Новый враг | `stats` и `encounter()` в `engine/floor.ts`, поведение в `engine/enemies.ts` | `tests/combat.test.mjs` |
+| Предмет | `relics` в `floor.ts`, `Run.grant()`, `player.ts` или `projectiles.ts`; описание в `lang.js`, значок в `map.js` | `tests/combat.test.mjs`, `tests/match.test.mjs` |
+| Коллизии и ящики | `engine/arena.ts` | `tests/campaign.test.mjs` |
+| Спрайты и эффекты | `src/assets/art/actors.png` (кадры 40×40), `actors.js`, `render.js`, `engine/particles.ts` | `tests/browser.mjs` |
+| Звуки атак | `src/assets/sound.js`: событие → ноты Web Audio | `tests/sound.test.mjs` |
+| Экраны и текст | `src/assets/screens.js`, `map.js`, `lang.js` | `tests/browser.mjs` на RU/EN |
+
+Например, для нового стрелка сначала проверь в `combat.test.mjs`, сколько
+снарядов он выпускает и когда стреляет снова. Затем добавь кадры, подсказку
+в `help()` и звук. Для решений, влияющих на бой, используй `run.random()`;
+случайные искры или ноты должны брать числа отдельно, иначе они поменяют
+следующую награду или позицию врага при том же seed.
+
 ## Сборка
 
 Node.js 22.12+, npm и установленный [sitekit](https://github.com/konovalov-nk/sitekit-cli).
@@ -55,7 +104,7 @@ sitekit publish
 
 ## Магазины
 
-`src/assets/offers.js` — снимок цен и наличия, а не запрос при каждом запуске.
+`engine/offers.ts` — снимок цен и наличия, а не запрос при каждом запуске.
 Цены указаны без доставки. При заказе выбрать **Kurier** и ввести индекс в
 Варшаве. Условия: [Morele](https://www.morele.net/sposoby-dostawy-i-platnosci/),
 [Mi Store](https://mi-store.pl/Dostawa-i-platnosci-clinks-pol-42.html),
@@ -71,16 +120,27 @@ sitekit publish
 
 ```sh
 npm test
+npm run format    # применить Prettier
 npm run quality
 npx playwright install chromium --only-shell
 npm run test:browser
 node tests/browser.mjs https://the-binding-of-tpot.br11k.dev/
 ```
 
-`npm run check` объединяет проверку типов, ESLint, тесты движка, сборку
-и Playwright. В GitHub Actions запускаются проверки типов, SonarJS
-(когнитивная сложность ≤15) и тесты движка. `sonar-project.properties`
-задаёт границы анализа для SonarScanner. Локальная проверка секретов:
+`npm run check` объединяет `quality`, тесты, сборку и Playwright.
+GitHub Actions выполняет `npm run quality` и `npm test` на push и pull request.
+В `quality` входят TypeScript strict, ESLint с SonarJS и проверка Prettier.
+Для исходников, тестов и инструментов действуют лимиты **5 единиц когнитивной
+сложности и 60 строк на функцию** (без пустых строк и комментариев).
+В `engine/` разрешены статические импорты соседних модулей. `tests/quality.test.mjs`
+проверяет запреты на примерах, включая границу между 5 и 6.
+
+Для [серверного Quality Gate](https://github.com/konovalov-nk/the-binding-of-tpot/issues/6)
+задай в GitHub Actions секрет `SONAR_TOKEN`, переменную `SONAR_ORGANIZATION`
+для Cloud или `SONAR_HOST_URL` для своего сервера, затем `SONAR_PROJECT_KEY`
+для включения задания `sonar`. Исключения заданы в `sonar-project.properties`;
+порог правила S3776 на сервере задаётся в профилях JS и TS.
+Локальная проверка секретов:
 `sonar analyze secrets engine src/assets/*.js tests tools`.
 
 Для браузерного теста нужен Python 3 (локальный HTTP-сервер). Playwright
@@ -89,7 +149,7 @@ node tests/browser.mjs https://the-binding-of-tpot.br11k.dev/
 `.coherence/runs/browser/` или `.coherence/runs/published/` для внешнего URL.
 
 В `.coherence/catalog.jsonl` — 9 спецификаций, 11 зависимостей `depends_on`,
-15 критериев приёмки и связи `verified_by` с командами:
+16 критериев приёмки и связи `verified_by` с командами:
 
 | Slug | Уровень Coherence | SPEC-tpot-… |
 |---|---|---|

@@ -10,19 +10,40 @@ function uri(path) {
 const css = read('assets/style.css').replace(/url\(([^)]+)\)/g, (_, file) => `url(${uri(file)})`)
 const art = {}
 for (const file of readdirSync('public/assets/art')) {
-  if (!['warsaw.png', 'hero.png', 'scarf.png', 'gold.png', 'plum.png', 'logo.png', 'steam.png'].includes(file)) {
+  if (
+    ![
+      'warsaw.png',
+      'hero.png',
+      'scarf.png',
+      'gold.png',
+      'plum.png',
+      'logo.png',
+      'steam.png',
+    ].includes(file)
+  ) {
     art[file.slice(0, -4)] = uri(`art/${file}`)
   }
 }
 const { outputFiles } = await build({
-  entryPoints: ['public/assets/app.js'], bundle: true, minify: true, write: false,
-  format: 'esm', define: { 'import.meta.art': JSON.stringify(art) },
+  entryPoints: ['public/assets/app.js'],
+  bundle: true,
+  minify: true,
+  write: false,
+  format: 'esm',
+  define: { 'import.meta.art': JSON.stringify(art) },
 })
-const licenses = ['pixi', 'pixelify-sans', 'tiny5'].map(p => read(`assets/vendor/${p}-LICENSE.txt`)).join('\n')
+const licenses = ['pixi', 'pixelify-sans', 'tiny5']
+  .map(p => read(`assets/vendor/${p}-LICENSE.txt`))
+  .join('\n')
 const html = read('index.html')
   .replace(/"\/assets\/(art\/[^"]+)"/g, (_, path) => `"${uri(path)}"`)
   .replace('<link rel="stylesheet" href="/assets/style.css">', () => `<style>${css}</style>`)
-  .replace('<script type="module" src="/assets/app.js"></script>', () =>
-    `<script type="text/plain">${licenses}</script><script type="module">${outputFiles[0].text}</script>`)
+  .replace(
+    '<script type="module" src="/assets/app.js"></script>',
+    () =>
+      `<script type="text/plain">${licenses}</script><script type="module">${outputFiles[0].text}</script>`,
+  )
 writeFileSync('the-binding-of-tpot.html', html)
-console.log(`Portable: the-binding-of-tpot.html (${Math.round(Buffer.byteLength(html) / 1024)} KiB)`)
+console.log(
+  `Portable: the-binding-of-tpot.html (${Math.round(Buffer.byteLength(html) / 1024)} KiB)`,
+)
