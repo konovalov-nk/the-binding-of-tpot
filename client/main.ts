@@ -91,9 +91,9 @@ function play() {
 }
 function afterFrame() {
   if (!run || !game) return
-  syncMusic(run)
   if (run.phase === 'play') return
   game.stop()
+  syncMusic(run)
   if (run.phase === 'choice') choose(run)
   else finish(run)
 }

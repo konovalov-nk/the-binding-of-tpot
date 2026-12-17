@@ -1,5 +1,6 @@
 import type { Run } from '../../engine/game.js'
 import type { Relic } from '../../engine/floor.js'
+import { homes, names, type Reel } from './reels.js'
 
 // A duplicate strengthens its voice, never adds another oscillator to the chord.
 function buffs(run?: Run) {
@@ -20,15 +21,26 @@ function buffs(run?: Run) {
   }
 }
 
-export function arrangement(run?: Run) {
+function harmony(reel: Reel, lead: number, bass: number) {
+  const parts: Record<string, number> = {}
+  for (const name of names) {
+    const active = Number(name === reel)
+    parts[`${name}.lead`] = active * lead
+    parts[`${name}.bass`] = active * bass
+    parts[`${name}.pad`] = active * 0.72
+  }
+  return parts
+}
+
+export function arrangement(run?: Run, reel = homes[run?.floorIndex ?? 0]) {
   const layers = buffs(run)
   if (!run)
     return {
       tempo: 0.82,
       layers: {
         ...layers,
-        lead: 0.72,
-        bass: 0.38,
+        ...harmony(reel, 0.72, 0.38),
+        link: 0.52,
         kick: 0,
         pulse: 0,
         steam: 0,
@@ -44,8 +56,8 @@ export function arrangement(run?: Run) {
     tempo,
     layers: {
       ...layers,
-      lead: 1 - 0.35 * danger,
-      bass: 0.82,
+      ...harmony(reel, 1 - 0.35 * danger, 0.82),
+      link: 0.88,
       kick: 0.46 + 0.36 * progress,
       pulse: danger ** 1.5,
       steam: 0.12 + 0.68 * progress,

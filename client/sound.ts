@@ -5,6 +5,7 @@ import { Soundtrack } from './music/player.js'
 let ctx: AudioContext | undefined
 let musicBus: GainNode | undefined
 let soundtrack: Soundtrack | undefined
+let musicTimer: number | undefined
 const levels = { music: 45, effects: 100 }
 export type Channel = keyof typeof levels
 let enabled = true
@@ -38,6 +39,7 @@ export function setVolume(channel: Channel, percent: number) {
 // Keep attack warnings audible even with every instrument unlocked.
 const musicGain = () => 0.26 * (levels.music / 100)
 export function syncMusic(run?: Run) {
+  window.clearTimeout(musicTimer)
   if (!ctx || !enabled || !levels.music || document.hidden) return soundtrack?.pause()
   if (!soundtrack) {
     musicBus = ctx.createGain()
@@ -46,6 +48,11 @@ export function syncMusic(run?: Run) {
     soundtrack = new Soundtrack(new Player({ context: ctx, destination: musicBus }))
   }
   soundtrack.sync(run)
+  // The game loop stops on the filter screen. Keep following the audio clock
+  // there too; plonk itself schedules the notes with sample-level timing.
+  if (!run || run.phase === 'play' || run.phase === 'choice') {
+    musicTimer = window.setTimeout(() => syncMusic(run), 60)
+  }
 }
 export const resetMusic = () => soundtrack?.reset()
 

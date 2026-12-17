@@ -43,11 +43,29 @@ minimap to see the rooms and available routes.
 
 ## Listen to your build
 
-**Night Tram** is an original eight-bar theme synthesized by
-[plonkjs](https://debuff.jp/plonk/). A menu interaction starts a quiet duet.
-During a run, listen for a double heartbeat as health drops. Healing quiets it.
-Clearing rooms strengthens the beat until the floor is complete. Each floor
-starts a little faster, and the Limescale King brings in a low marching riff.
+**Night Tram** is an original adaptive score synthesized by
+[plonkjs](https://debuff.jp/plonk/). Listen for a double heartbeat as health
+drops. Healing quiets it. Clearing rooms strengthens the beat until the floor
+is complete. Each district has a home melody and a four-bar chord progression:
+
+| District | Chords | Listen for |
+|---|---|---|
+| Old Town | Dm · G · C · Am | The opening kettle motif |
+| Praga North | G · Em · Am · D7sus4 | Syncopated short phrases |
+| Vistula Bank | C · G · Am · F | A higher, sustained melody |
+| Scale Palace | Am · F · Dm · Em | An octave jump and a marching bass |
+
+Even in one room, the music moves between the home theme and two contrasting
+episodes, **Lanterns** and **Rain**, shuffled in pairs so both get a turn.
+After four bars the chance of a change
+is 30%. If the theme stays, the next chance is 70% at eight bars and 100% at
+twelve. A separate random stream seeded from the run keeps these choices
+independent of enemy and loot rolls.
+
+On the last beat of each bar, two shared notes connect the harmonies.
+The next floor takes priority at the next available transition. The tempo
+changes gradually, while percussion and upgrade parts keep their place.
+Pausing freezes the musical clock. Walking through a door does not reset it.
 
 | Upgrade | Musical change |
 |---|---|
@@ -132,7 +150,8 @@ JS
 | Collisions and crates | `engine/arena.ts` | `tests/campaign.test.mjs` |
 | Sprites and effects | `src/assets/art/actors.png` (40×40 frames), `client/actors.ts`, `client/render.ts`, `engine/particles.ts` | `tests/browser.mjs` |
 | Attack sounds | `client/sound.ts` maps events to Web Audio notes | `tests/sound.test.mjs` |
-| Adaptive music | `client/music/score.ts` for notes, `mix.ts` for game state, `player.ts` for transitions | `tests/music.test.mjs` |
+| Adaptive music | `client/music/score.ts` for instrumentation, `mix.ts` for game state | `tests/music.test.mjs` |
+| Evolving themes | `client/music/reels.ts` for phrases, `director.ts` for choices, `player.ts` for transitions | `tests/reels.test.mjs` |
 | Screens and text | `client/screens.ts`, `map.ts`, `hud.ts`, `lang.ts` | `tests/browser.mjs` in both languages |
 
 For example, when adding a ranged enemy, first test its projectile count and
@@ -197,20 +216,20 @@ Screenshots go to `.coherence/runs/browser/` for local tests and
 
 ## Coherence specifications
 
-[.coherence/catalog.jsonl](.coherence/catalog.jsonl) contains 9 specifications,
-11 `depends_on` relationships, 18 acceptance criteria and their `verified_by`
+[.coherence/catalog.jsonl](.coherence/catalog.jsonl) contains 10 specifications,
+13 `depends_on` relationships, 20 acceptance criteria and their `verified_by`
 links to test commands.
 
 | Slugs | Coherence level | `SPEC-tpot-` suffixes |
 |---|---|---|
 | `gameplay/run`, `gameplay/exploration`, `gameplay/kettles` | product | run, explore, shop |
-| `system/floors`, `system/combat`, `system/render` | system | floors, combat, view |
+| `system/floors`, `system/combat`, `system/render`, `system/music` | system | floors, combat, view, music |
 | `foundation/input`, `foundation/audio`, `foundation/build` | foundation | input, audio, build |
 
 To verify all specifications (`shop` requires internet access):
 
 ```sh
-for spec in run explore shop floors combat view input audio build; do
+for spec in run explore shop floors combat view music input audio build; do
   coherence-bootstrap verify-spec "SPEC-tpot-$spec" || break
 done
 ```
