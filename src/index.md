@@ -92,6 +92,6 @@ templateEngineOverride: njk
   </main>
   <dialog id="modal" aria-labelledby="heading"></dialog>
   <noscript>Для игры включи JavaScript.</noscript>
-  <script type="module" src="/assets/app.js"></script>
+  <script type="module" src="/assets/vendor/game.js"></script>
 </body>
 </html>

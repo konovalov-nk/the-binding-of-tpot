@@ -22,6 +22,7 @@ export class Run {
   readonly perks = new Map<Relic, number>()
   picks: number[] = []
   phase: Phase = 'play'
+  auto = false
   elapsed = 0
   kills = 0
   map: Room[]

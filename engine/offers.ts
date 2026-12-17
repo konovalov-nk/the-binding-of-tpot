@@ -161,11 +161,12 @@ export const offers = items.map(
     url,
   }),
 )
-interface Filter {
+export type Offer = (typeof offers)[number]
+export interface Filter {
   title: string
   detail: string
-  icon: string
-  accepts: (offer: (typeof offers)[number]) => boolean
+  icon: 'coin' | 'gems' | 'cup' | 'fire' | 'snow'
+  accepts: (offer: Offer) => boolean
 }
 export const prices: Filter[] = [
   {

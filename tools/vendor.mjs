@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync } from 'node:fs'
 
 const dir = 'src/assets/vendor'
 mkdirSync(dir, { recursive: true })
@@ -6,10 +6,8 @@ function copy(path, name) {
   copyFileSync(`node_modules/${path}`, `${dir}/${name}`)
 }
 
-// pgs.sh serves .mjs as text/plain, which browsers reject for ES modules.
-copy('pixi.js/dist/pixi.min.mjs', 'pixi.js')
-rmSync(`${dir}/pixi.mjs`, { force: true })
-copy('pixi.js/LICENSE', 'pixi-LICENSE.txt')
+// Core, spryte and plonkjs share the debuff contributors' MIT license.
+copy('spryte/LICENSE', 'debuff-LICENSE.txt')
 for (const font of ['tiny5', 'pixelify-sans']) {
   const pkg = `@fontsource/${font}`
   copy(`${pkg}/LICENSE`, `${font}-LICENSE.txt`)

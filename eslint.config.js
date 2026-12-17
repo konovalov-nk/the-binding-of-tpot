@@ -5,12 +5,12 @@ import parser from '@typescript-eslint/parser'
 import ts from '@typescript-eslint/eslint-plugin'
 
 export default [
-  { ignores: ['src/assets/vendor/**', 'src/assets/engine/**', 'public/**'] },
+  { ignores: ['src/assets/vendor/**', 'dist/**', 'public/**'] },
   { linterOptions: { noInlineConfig: true } },
   {
     files: [
       'engine/**/*.ts',
-      'src/assets/**/*.js',
+      'client/**/*.ts',
       'tests/**/*.mjs',
       'tools/**/*.mjs',
       'eslint.config.js',
@@ -30,13 +30,18 @@ export default [
     },
   },
   {
-    files: ['engine/**/*.ts'],
+    files: ['engine/**/*.ts', 'client/**/*.ts'],
     languageOptions: { parser },
     plugins: { '@typescript-eslint': ts },
     rules: {
       ...ts.configs.recommended.rules,
-      'no-undef': 'off', // TypeScript resolves names against ES2022, without browser or Node globals.
+      'no-undef': 'off', // TypeScript resolves names against each project's environment.
       '@typescript-eslint/consistent-type-imports': 'error',
+    },
+  },
+  {
+    files: ['engine/**/*.ts'],
+    rules: {
       'no-restricted-imports': [
         'error',
         {
@@ -54,7 +59,6 @@ export default [
       ],
     },
   },
-  { files: ['src/assets/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['tests/**/*.mjs', 'tools/**/*.mjs'], languageOptions: { globals: globals.node } },
   { files: ['tests/browser.mjs'], languageOptions: { globals: globals.browser } },
 ]

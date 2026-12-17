@@ -10,7 +10,7 @@
     "noEmitOnError": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "outDir": "src/assets/engine"
+    "outDir": "dist/engine"
   },
   "include": ["engine/**/*.ts"]
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Run } from '../src/assets/engine/game.js'
-import { directions, generate } from '../src/assets/engine/floor.js'
+import { Run } from '../dist/engine/game.js'
+import { directions, generate } from '../dist/engine/floor.js'
 
 test('Different runs rearrange obstacles, enemies and perks', () => {
   const a = new Run(6),

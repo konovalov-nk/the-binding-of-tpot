@@ -12,7 +12,7 @@ async function violations(filePath, source) {
 }
 
 test('Simulation code rejects presentation and external imports', async () => {
-  for (const dependency of ['../src/assets/render.js', 'pixi.js', 'node:fs']) {
+  for (const dependency of ['../client/render.js', '@debuffjp/core', 'plonkjs', 'node:fs']) {
     const errors = await violations('engine/probe.ts', `import '${dependency}'`)
     assert.ok(errors.includes('no-restricted-imports'), dependency)
   }
@@ -20,7 +20,7 @@ test('Simulation code rejects presentation and external imports', async () => {
 })
 
 test('SonarJS accepts complexity 5 and rejects 6 in every source area', async () => {
-  const files = ['engine/probe.ts', 'src/assets/probe.js', 'tests/probe.mjs', 'tools/probe.mjs']
+  const files = ['engine/probe.ts', 'client/probe.ts', 'tests/probe.mjs', 'tools/probe.mjs']
   const sample = count => `export function example(value) {
     ${Array.from({ length: count }, (_, i) => `if (value === ${i}) return ${i}`).join('\n')}
     return -1

@@ -1,4 +1,4 @@
-import { offers, stores } from '../src/assets/engine/offers.js'
+import { offers, stores } from '../dist/engine/offers.js'
 import assert from 'node:assert/strict'
 
 // Run on demand, outside the browser: the storefronts don't expose a CORS API.

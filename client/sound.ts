@@ -1,7 +1,19 @@
-let ctx
+import { Player } from 'plonkjs'
+import type { Run } from '../engine/game.js'
+import { Soundtrack } from './music/player.js'
+
+let ctx: AudioContext | undefined
+let musicBus: GainNode | undefined
+let soundtrack: Soundtrack | undefined
+const levels = { music: 45, effects: 100 }
+export type Channel = keyof typeof levels
 let enabled = true
 try {
   enabled = localStorage.getItem('tpot-audio') !== 'off'
+  for (const channel of ['music', 'effects'] as const) {
+    const saved = Number(localStorage.getItem(`tpot-${channel}`) ?? levels[channel])
+    if (saved >= 0 && saved <= 100) levels[channel] = saved
+  }
 } catch {
   /* private window */
 }
@@ -11,6 +23,32 @@ export function unlock() {
   if (ctx.state === 'suspended') ctx.resume()
 }
 export const isOn = () => enabled
+export const volume = (channel: Channel) => levels[channel]
+
+export function setVolume(channel: Channel, percent: number) {
+  levels[channel] = percent
+  if (channel === 'music' && musicBus) musicBus.gain.value = musicGain()
+  try {
+    localStorage.setItem(`tpot-${channel}`, String(percent))
+  } catch {
+    /* in-memory only */
+  }
+}
+
+// Keep attack warnings audible even with every instrument unlocked.
+const musicGain = () => 0.26 * (levels.music / 100)
+export function syncMusic(run?: Run) {
+  if (!ctx || !enabled || !levels.music || document.hidden) return soundtrack?.pause()
+  if (!soundtrack) {
+    musicBus = ctx.createGain()
+    musicBus.gain.value = musicGain()
+    musicBus.connect(ctx.destination)
+    soundtrack = new Soundtrack(new Player({ context: ctx, destination: musicBus }))
+  }
+  soundtrack.sync(run)
+}
+export const resetMusic = () => soundtrack?.reset()
+
 export function toggle() {
   enabled = !enabled
   try {
@@ -18,13 +56,23 @@ export function toggle() {
   } catch {
     /* in-memory only */
   }
-  if (!enabled) ctx?.suspend()
-  else {
+  if (!enabled) {
+    soundtrack?.pause()
+    ctx?.suspend()
+  } else {
     unlock()
     sound('heal')
   }
 }
-function note(freq, end, len, volume, type = 'triangle', delay = 0) {
+function note(
+  freq: number,
+  end: number,
+  len: number,
+  volume: number,
+  type: OscillatorType = 'triangle',
+  delay = 0,
+) {
+  if (!ctx) return
   const o = ctx.createOscillator(),
     gain = ctx.createGain()
   const t = ctx.currentTime + delay
@@ -32,13 +80,13 @@ function note(freq, end, len, volume, type = 'triangle', delay = 0) {
   o.frequency.setValueAtTime(freq, t)
   o.frequency.exponentialRampToValueAtTime(end, t + len)
   gain.gain.setValueAtTime(0, t)
-  gain.gain.linearRampToValueAtTime(volume, t + 0.008)
+  gain.gain.linearRampToValueAtTime((volume * levels.effects) / 100, t + 0.008)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + len)
   o.connect(gain).connect(ctx.destination)
   o.start(t)
   o.stop(t + len)
 }
-const jingles = {
+const jingles: Record<string, number[]> = {
   clear: [494, 740, 988],
   heal: [660, 988],
   start: [294, 440, 587],
@@ -47,8 +95,8 @@ const jingles = {
   won: [392, 494, 587, 784, 988, 1175, 1568],
   dead: [294, 262, 220, 147, 110],
 }
-export function sound(event) {
-  if (!enabled || !ctx) return
+export function sound(event: string) {
+  if (!enabled || !ctx || !levels.effects) return
   if (jingles[event]) {
     jingles[event].forEach((f, i) => note(f, f, 0.35, 0.085, 'triangle', i * 0.091))
     return

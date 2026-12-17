@@ -1,13 +1,16 @@
+import type { Relic } from '../engine/floor.js'
+import type { Offer, Filter } from '../engine/offers.js'
+
 let en = false
 try {
   en = localStorage.getItem('tpot-lang') === 'en'
 } catch {
   /* private window */
 }
-export const t = (ru, english) => (en ? english : ru)
-export const specs = item =>
+export const t = <T>(ru: T, english: T) => (en ? english : ru)
+export const specs = (item: Offer) =>
   `${String(item.litres).replace('.', t(',', '.'))} ${t('л', 'L')} · ${item.watts} ${t('Вт', 'W')}`
-export const cost = item => `${item.price.toFixed(2).replace('.', t(',', '.'))} zł`
+export const cost = (item: Offer) => `${item.price.toFixed(2).replace('.', t(',', '.'))} zł`
 export function switchLanguage() {
   en = !en
   try {
@@ -16,13 +19,13 @@ export function switchLanguage() {
     /* in-memory only */
   }
 }
-export const district = i =>
+export const district = (i: number) =>
   t(
     ['Старый город', 'Прага-Пулноц', 'Берег Вислы', 'Дворец накипи'],
     ['Old Town', 'Praga North', 'Vistula Bank', 'Scale Palace'],
   )[i]
-export const perk = id => t(...effects[id])
-const effects = {
+export const perk = (id: Relic) => t(...effects[id])
+const effects: Record<Relic, [string, string]> = {
   fan: ['Веер: +2 боковые слезы', 'Fan: +2 side tears'],
   power: ['Крепкий чай: +1 урон', 'Strong tea: +1 damage'],
   rapid: ['Кофеин: +35% к темпу', 'Caffeine: +35% fire rate'],
@@ -47,7 +50,7 @@ const descriptions = [
   'Five settings from 80 to 100 °C',
   '1.5 L water, 1.2 L with infuser',
 ]
-export function detail(item) {
+export function detail(item: Offer | Filter) {
   const filters = {
     coin: 'Morele and Mi Store',
     gems: 'Morele',
@@ -55,21 +58,22 @@ export function detail(item) {
     fire: 'One button, no adjustments',
     snow: 'Select the temperature',
   }
-  return t(item.detail, item.store ? descriptions[item.id] : filters[item.icon])
+  return t(item.detail, 'store' in item ? descriptions[item.id] : filters[item.icon])
 }
-export const title = o =>
-  o.name ||
-  t(
-    o.title,
-    {
-      coin: 'Up to 150 zł',
-      gems: '151–320 zł',
-      cup: 'Coffeedesk',
-      fire: 'Boil only',
-      snow: 'Adjustable',
-    }[o.icon],
-  )
-export const deliveryText = (name, ru) =>
+export const title = (o: Offer | Filter) =>
+  'name' in o
+    ? o.name
+    : t(
+        o.title,
+        {
+          coin: 'Up to 150 zł',
+          gems: '151–320 zł',
+          cup: 'Coffeedesk',
+          fire: 'Boil only',
+          snow: 'Adjustable',
+        }[o.icon],
+      )
+export const deliveryText = (name: Offer['store'], ru: string) =>
   t(
     ru,
     {

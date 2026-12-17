@@ -1,19 +1,19 @@
 import { district, t, perk, detail, title, deliveryText, specs, cost } from './lang.js'
 import { plan } from './map.js'
-import { checked, offers, stores, finalists } from './engine/offers.js'
-import { isOn } from './sound.js'
+import { checked, offers, stores, finalists, type Offer } from '../engine/offers.js'
+import type { Run } from '../engine/game.js'
+import { isOn, volume, type Channel } from './sound.js'
 import { image } from './art.js'
-const $ = id => document.getElementById(id)
-const modal = $('modal')
-const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`
-const btn = (act, label, gold = false) =>
+import { byId as $, element, modal } from './dom.js'
+const icon = (name: string) => `<svg aria-hidden="true"><use href="#${name}"/></svg>`
+const btn = (act: string, label: string, gold = false) =>
   `<button class="btn${gold ? ' gold' : ''}" data-act="${act}">${label}</button>`
 const shopBtn = () => btn('shop', `${icon('bag')} ${t('Чайники', 'Kettles')}`)
 const menuBtn = () => btn('menu', t('В меню', 'Menu'))
 const startBtn = () => btn('start', `${icon('play')} ${t('Начать забег', 'Start run')}`, true)
 const retry = () => btn('start', `${icon('play')} ${t('Ещё раз', 'Try again')}`, true)
 const outbound = 'target="_blank" rel="noopener noreferrer"'
-const type = item =>
+const type = (item: Offer) =>
   item.adjustable ? t('С регулировкой', 'Adjustable') : t('Только кипяток', 'Boil only')
 const note = () =>
   t(
@@ -45,8 +45,8 @@ export function syncIcons() {
     isOn() ? 'sound' : 'mute',
   )
 }
-function setIcon(action, label, name) {
-  for (const b of document.querySelectorAll(`[data-act="${action}"]`)) {
+function setIcon(action: string, label: string, name: string) {
+  for (const b of document.querySelectorAll<HTMLElement>(`[data-act="${action}"]`)) {
     b.title = b.ariaLabel = label
     b.innerHTML = icon(name)
   }
@@ -54,8 +54,9 @@ function setIcon(action, label, name) {
 export function localize() {
   document.documentElement.lang = t('ru', 'en')
   document.title = `The Binding of Tpot — ${t('Ночная Варшава', 'Warsaw by Night')}`
-  const text = (selector, label) => {
-    document.querySelector(selector).lastChild.textContent = label
+  const text = (selector: string, label: string) => {
+    const node = element(selector).lastChild
+    if (node) node.textContent = label
   }
   text('.location', t('Варшава', 'Warsaw'))
   text('nav [data-act="start"]', t('Начать забег', 'Start run'))
@@ -65,9 +66,9 @@ export function localize() {
   text('#dash span', t('Рывок', 'Dash'))
   text('#sprint', t('Рывок', 'Dash'))
   text('#boss span', t('Король накипи', 'Limescale King'))
-  const pause = document.querySelector('[data-act="pause"]')
+  const pause = element('[data-act="pause"]')
   pause.ariaLabel = pause.title = t('Пауза', 'Pause')
-  document.querySelector('nav').ariaLabel = t('Главное меню', 'Main menu')
+  element('nav').ariaLabel = t('Главное меню', 'Main menu')
   $('game').ariaLabel = t('Забег', 'Run')
   $('battle').ariaLabel = t(
     'WASD: движение. Стрелки: слёзы. Пробел: рывок.',
@@ -78,10 +79,10 @@ export function localize() {
   syncIcons()
 }
 localize()
-if (!document.fullscreenEnabled) document.querySelector('[data-act="full"]').hidden = true
+if (!document.fullscreenEnabled) element('[data-act="full"]').hidden = true
 document.addEventListener('fullscreenchange', syncIcons)
 
-function show(page, title, body, closable = false) {
+function show(page: string, title: string, body: string, closable = false) {
   modal.className = page
   modal.innerHTML = `
     ${closable ? `<button class="square" aria-label="${t('Закрыть', 'Close')}" data-act="back">${icon('close')}</button>` : ''}
@@ -90,7 +91,7 @@ function show(page, title, body, closable = false) {
   $('heading').focus({ preventScroll: true })
   modal.scrollTop = 0
 }
-export function help(run) {
+export function help(run?: Run) {
   const movement = touch.matches
     ? t(
         'Левый стик — ходьба. Правый — огонь. Рывок позволяет уклониться. Нажми мини-карту для перехода.',
@@ -139,10 +140,11 @@ export function help(run) {
     true,
   )
 }
-function delivery(store) {
+function delivery(store: Offer['store']) {
   return `<a ${outbound} href="${stores[store].terms}">${store}: ${deliveryText(store, stores[store].delivery)}</a>`
 }
-export function shop(filter = t('Все', 'All')) {
+const retailers = Object.keys(stores) as Offer['store'][]
+export function shop(filter: string = t('Все', 'All')) {
   const all = t('Все', 'All')
   const results = offers
     .filter(o => filter === all || o.store === filter)
@@ -153,7 +155,7 @@ export function shop(filter = t('Все', 'All')) {
     `
     <p>${t('От 1,5 л · Курьером на дом по Варшаве', '1.5 L and up · Home delivery in Warsaw')}</p>
     <div class="note">${note()}</div>
-    <div class="filters">${[all, ...Object.keys(stores)]
+    <div class="filters">${[all, ...retailers]
       .map(s => `<button data-act="filter" aria-pressed="${s === filter}">${s}</button>`)
       .join('')}</div>
     <div class="offers">${results
@@ -170,7 +172,7 @@ export function shop(filter = t('Все', 'All')) {
       )
       .join('')}</div>
     <small>${t('Доставка на дом', 'Home delivery')} (Kurier):</small>
-    ${Object.keys(stores)
+    ${retailers
       .filter(s => filter === all || s === filter)
       .map(s => `<div class="delivery">${delivery(s)}</div>`)
       .join('')}
@@ -178,19 +180,19 @@ export function shop(filter = t('Все', 'All')) {
     true,
   )
 }
-function finalistPreview(run, mode) {
+function finalistPreview(run: Run, mode: number) {
   if (run.floorIndex !== 1) return ''
   const models = finalists(run.picks[0], mode).map(offer => `${offer.name} · ${cost(offer)}`)
   return `<small>${models.join('<br>')}</small>`
 }
 
-function choiceCard(run, { item, id }, index) {
+function choiceCard(run: Run, { item, id }: Run['choices'][number], index: number) {
   return `<button class="pick" data-act="choose" data-index="${index}">
     <kbd>${index + 1}</kbd>
-    ${image(item.icon || `kettle-${item.id}`)}
+    ${image('icon' in item ? item.icon : `kettle-${item.id}`)}
     <div class="item">
       <h3>${title(item)}</h3>
-      ${item.store ? `<div>${specs(item)}<br>${item.store} · ${cost(item)}</div>` : ''}
+      ${'store' in item ? `<div>${specs(item)}<br>${item.store} · ${cost(item)}</div>` : ''}
       <small>${detail(item)}</small>
       ${finalistPreview(run, index)}
     </div>
@@ -198,7 +200,7 @@ function choiceCard(run, { item, id }, index) {
   </button>`
 }
 
-export function choose(run) {
+export function choose(run: Run) {
   const question = t(
     ['Какой бюджет?', 'Как нагревать воду?', 'Кого берём к боссу?'],
     ['What’s your budget?', 'How should it heat?', 'Pick your kettle'],
@@ -218,7 +220,7 @@ export function choose(run) {
     <div><button class="leave" data-act="menu">${t('Завершить забег', 'End run')}</button></div>`,
   )
 }
-export function finish(run) {
+export function finish(run: Run) {
   const stats = `<div class="results">${t('Побеждено', 'Defeated')}: ${run.kills} · ${t('Время', 'Time')}: ${Math.floor(run.elapsed / 60)}:${String(Math.floor(run.elapsed % 60)).padStart(2, '0')}</div>`
   if (run.phase === 'dead') {
     show(
@@ -232,6 +234,7 @@ export function finish(run) {
     return
   }
   const o = run.product
+  if (!o) throw new Error('Won a run without a kettle selection')
   show(
     'end',
     t('Чайник твой!', 'Your kettle!'),
@@ -249,7 +252,7 @@ export function finish(run) {
     <div class="row">${retry()}${shopBtn()}${menuBtn()}</div>`,
   )
 }
-export function mapMenu(run) {
+export function mapMenu(run: Run) {
   const lock = t('Заперто до победы над всеми врагами', 'Locked until all enemies are defeated')
   const guide = t('Выбери соседнюю или зачищенную комнату', 'Choose an adjacent or cleared room')
   show(
@@ -264,7 +267,13 @@ export function mapMenu(run) {
     true,
   )
 }
-export function pauseMenu(run) {
+function slider(channel: Channel, label: string) {
+  const percent = volume(channel)
+  return `<label class="volume">${label}
+    <input type="range" min="0" max="100" step="5" data-volume="${channel}" value="${percent}" style="--level:${percent}%" aria-label="${label}">
+    <output>${percent}%</output></label>`
+}
+export function pauseMenu(run: Run) {
   show(
     'pause',
     t('Пауза', 'Pause'),
@@ -273,6 +282,8 @@ export function pauseMenu(run) {
     <div class="buffs">${[...run.perks].map(([id, n]) => `${perk(id)} ×${n}`).join('<br>')}</div>
     <div class="row">${btn('resume', t('Продолжить', 'Resume'), true)}${btn('map', t('Карта', 'Map'))}</div>
     <div class="row">${btn('auto', `${t('Автоогонь', 'Auto fire')}: ${run.auto ? 'ON' : 'OFF'}`)}${btn('language', t('English', 'Русский'))}</div>
+    ${slider('music', t('Музыка', 'Music'))}
+    ${slider('effects', t('Эффекты', 'Effects'))}
     <div class="row">${btn('help', t('Как играть', 'How to play'))}${menuBtn()}</div>`,
     true,
   )

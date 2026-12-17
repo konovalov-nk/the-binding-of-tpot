@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Run } from '../src/assets/engine/game.js'
-import { offers } from '../src/assets/engine/offers.js'
+import { Run } from '../dist/engine/game.js'
+import { offers } from '../dist/engine/offers.js'
 
 // Movement only. Stay near the centre, repelled by nearby hazards.
 function evade(run) {

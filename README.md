@@ -41,6 +41,30 @@ mode, then a model. Beat the boss to reveal the product link.
 On mobile, use the left stick to move and the right stick to fire. Tap the
 minimap to see the rooms and available routes.
 
+## Listen to your build
+
+**Night Tram** is an original eight-bar theme synthesized by
+[plonkjs](https://debuff.jp/plonk/). A menu interaction starts a quiet duet.
+During a run, listen for a double heartbeat as health drops. Healing quiets it.
+Clearing rooms strengthens the beat until the floor is complete. Each floor
+starts a little faster, and the Limescale King brings in a low marching riff.
+
+| Upgrade | Musical change |
+|---|---|
+| Fan | Two high notes answer the melody |
+| Strong tea | Low, open fifths |
+| Caffeine | Fast offbeat hi-hats |
+| Ice | A high, ringing bell |
+| Storm | A rising three-note flourish |
+| Honey | Soft sustained chords |
+| Mint | A faster tempo and a bouncing counter-melody |
+| Strainer | A long, wavering whistle |
+| Boiling | A short, buzzy synth riff |
+
+Duplicates bring the same part forward in the mix. Changing rooms preserves
+the beat. **Pause** to adjust Music and Effects separately. Both settings
+are saved on this device. The speaker button mutes both.
+
 ## Build and run
 
 Install Node.js 22.12 or later, npm and [sitekit](https://github.com/konovalov-nk/sitekit-cli).
@@ -52,9 +76,9 @@ npm run build     # Build the static site in public/
 npm run portable  # Create the-binding-of-tpot.html
 ```
 
-`npm ci` copies PixiJS, fonts and licenses into `src/assets/vendor/` and
-compiles `engine/*.ts` into `src/assets/engine/`. When editing TypeScript,
-run `npx tsc --watch` in a second terminal alongside the preview server.
+`npm ci` copies fonts and licenses into `src/assets/vendor/` and compiles
+the TypeScript modules into `dist/` for Node tests. `npm run dev` watches
+`engine/` and `client/` with esbuild while sitekit serves the page.
 
 **Play offline:** open `the-binding-of-tpot.html` in a browser after running
 `npm run portable`. The game uses a local catalog. You only need an internet
@@ -69,23 +93,30 @@ the doors. Order matters: if the hero and the last enemy die on the same
 step, the player loses.
 
 ```text
-Keyboard, mouse, touch → src/assets/input.js → app.js
-                                                 ↓
-                             engine/input.ts → Run.step(dt, input)
-                                                 ↓
-                      render.js + actors.js ← game state → screens.js + map.js
+Keyboard, mouse, touch → client/input.ts
+                               ↓
+debuff FixedClock → play.update(dt) → Run.step(dt, input)
+                                            ↓
+                       play.render(draw) ← game state → music/mix.ts
+                               ↓
+                     Spryte + DOM overlays
 ```
 
-`app.js` passes elapsed browser time to `advance()` and renders one frame
-after all pending steps. The simulation in `engine/` has no DOM or PixiJS
-dependencies. It sends named sound events through `run.sound`. You can
+[`client/main.ts`](client/main.ts) starts a [debuff](https://debuff.jp/)
+`Game` for each run. Its [play scene](client/play.ts) handles every room,
+including the boss arena. The clock caps catch-up at 100 ms per frame.
+The map and pause menu stop the loop; returning redraws the room without
+advancing combat. `inspect()` returns a snapshot for debugging.
+
+The simulation in `engine/` has no browser or framework dependencies.
+It sends named sound events through `run.sound`. You can
 therefore run combat directly in Node. After `npm ci`, try this from the
 repository root:
 
 ```sh
 node --input-type=module <<'JS'
-import { Run } from './src/assets/engine/game.js'
-import { tick } from './src/assets/engine/input.js'
+import { Run } from './dist/engine/game.js'
+import { tick } from './dist/engine/input.js'
 
 const run = new Run(6)
 for (let i = 0; i < 60; i++) run.step(tick, { x: -1, fire: [1, 0] })
@@ -97,11 +128,12 @@ JS
 |---|---|---|
 | Floor generation, routes and entrances | `engine/floor.ts`, `Run.travel()` | `tests/campaign.test.mjs` |
 | New enemy | `stats` and `encounter()` in `engine/floor.ts`, behavior in `engine/enemies.ts` | `tests/combat.test.mjs` |
-| Upgrade | `relics` in `floor.ts`, `Run.grant()`, `player.ts` or `projectiles.ts`; description in `lang.js`, icon in `map.js` | `tests/combat.test.mjs`, `tests/match.test.mjs` |
+| Upgrade | `relics` in `floor.ts`, `Run.grant()`, `player.ts` or `projectiles.ts`; description in `client/lang.ts`, icon in `client/map.ts` | `tests/combat.test.mjs`, `tests/match.test.mjs` |
 | Collisions and crates | `engine/arena.ts` | `tests/campaign.test.mjs` |
-| Sprites and effects | `src/assets/art/actors.png` (40×40 frames), `actors.js`, `render.js`, `engine/particles.ts` | `tests/browser.mjs` |
-| Attack sounds | `src/assets/sound.js` maps events to Web Audio notes | `tests/sound.test.mjs` |
-| Screens and text | `src/assets/screens.js`, `map.js`, `lang.js` | `tests/browser.mjs` in both languages |
+| Sprites and effects | `src/assets/art/actors.png` (40×40 frames), `client/actors.ts`, `client/render.ts`, `engine/particles.ts` | `tests/browser.mjs` |
+| Attack sounds | `client/sound.ts` maps events to Web Audio notes | `tests/sound.test.mjs` |
+| Adaptive music | `client/music/score.ts` for notes, `mix.ts` for game state, `player.ts` for transitions | `tests/music.test.mjs` |
+| Screens and text | `client/screens.ts`, `map.ts`, `hud.ts`, `lang.ts` | `tests/browser.mjs` in both languages |
 
 For example, when adding a ranged enemy, first test its projectile count and
 time between shots in `combat.test.mjs`. Then add animation frames, a hint
@@ -133,6 +165,8 @@ npm run format    # Apply Prettier
 npm run quality
 npx playwright install chromium --only-shell
 npm run test:browser
+npm run portable
+node tests/browser.mjs "file://$PWD/the-binding-of-tpot.html"
 node tests/browser.mjs https://the-binding-of-tpot.br11k.dev/
 ```
 
@@ -151,18 +185,20 @@ add `SONAR_TOKEN` as a GitHub Actions secret. Set `SONAR_ORGANIZATION` for
 Cloud or `SONAR_HOST_URL` for a self-hosted server, then set `SONAR_PROJECT_KEY`
 to enable the `sonar` job. Configure exclusions in `sonar-project.properties`
 and the S3776 threshold in the JavaScript and TypeScript quality profiles.
-To scan for secrets locally, run `sonar analyze secrets engine src/assets/*.js tests tools`.
+To scan for secrets locally, run `sonar analyze secrets engine client tests tools`.
 
 The local browser suite uses Python 3 to serve the site. Playwright clears
 all 25 rooms in both languages with auto fire, selects the Fellow Clyde and
 checks the store link, restart, manual controls and both touch sticks.
+It also measures the Web Audio output with effects muted to check that
+music starts, goes silent on pause and returns on resume.
 Screenshots go to `.coherence/runs/browser/` for local tests and
 `.coherence/runs/published/` for an external URL.
 
 ## Coherence specifications
 
 [.coherence/catalog.jsonl](.coherence/catalog.jsonl) contains 9 specifications,
-11 `depends_on` relationships, 16 acceptance criteria and their `verified_by`
+11 `depends_on` relationships, 18 acceptance criteria and their `verified_by`
 links to test commands.
 
 | Slugs | Coherence level | `SPEC-tpot-` suffixes |

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { offers } from '../src/assets/engine/offers.js'
+import { offers } from '../dist/engine/offers.js'
 
 let url = process.argv[2]
 const dir = url ? '.coherence/runs/published' : '.coherence/runs/browser'
@@ -27,7 +27,7 @@ if (!url) {
 console.log(`Testing ${url}`)
 const errors = []
 let browser
-async function open(mobile) {
+async function open(mobile, realTime = false) {
   const p = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 },
     isMobile: mobile,
@@ -49,13 +49,53 @@ async function open(mobile) {
     crypto.getRandomValues = a =>
       a instanceof Uint32Array && a.length === 1 ? a.fill(6) : random(a)
   })
-  await p.clock.install({ time: new Date('2026-01-01T10:00:00Z') })
-  await p.clock.pauseAt(new Date('2026-01-01T10:00:02Z'))
+  if (!realTime) {
+    await p.clock.install({ time: new Date('2026-01-01T10:00:00Z') })
+    await p.clock.pauseAt(new Date('2026-01-01T10:00:02Z'))
+  }
+  if (url.startsWith('file:')) await p.context().setOffline(true)
   await p.goto(url, { waitUntil: 'networkidle' })
   return p
 }
 const shot = (p, file) => p.screenshot({ path: `${dir}/${p.en ? 'en-' : ''}${file}.png` })
 const button = (p, name) => p.getByRole('button', { name, exact: true })
+
+// Listen at the Web Audio destination with effects muted. The music scheduler uses
+// the audio clock, independent of the virtual game clock in campaign tests.
+async function soundtrack() {
+  const p = await open(false, true)
+  await p.evaluate(() => {
+    localStorage.setItem('tpot-effects', '0')
+    localStorage.setItem('tpot-music', '65')
+  })
+  await p.addInitScript(() => {
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (target, ...args) {
+      if (target === this.context.destination) {
+        const meter = this.context.createAnalyser()
+        connect.call(this, meter)
+        const samples = new Float32Array(meter.fftSize)
+        window.peak = () => {
+          meter.getFloatTimeDomainData(samples)
+          return Math.max(...samples)
+        }
+      }
+      return connect.call(this, target, ...args)
+    }
+  })
+  await p.reload({ waitUntil: 'networkidle' })
+  assert.equal(await p.evaluate(() => typeof window.peak), 'undefined')
+  await button(p, 'Начать забег').click()
+  await p.waitForFunction(() => window.peak?.() > 0.001)
+  await p.keyboard.press('p')
+  await p.waitForFunction(() => window.peak() === 0)
+  assert.equal(await p.locator('[data-volume=effects]').inputValue(), '0')
+  assert.equal(await p.locator('[data-volume=music]').inputValue(), '65')
+  await button(p, 'Продолжить').click()
+  await p.waitForFunction(() => window.peak() > 0.001)
+  await p.close()
+  console.log('Web Audio: music signal, pause, saved levels and resume OK')
+}
 
 async function setKey(keyboard, held, key, pressed) {
   if (pressed === held.has(key)) return
@@ -149,6 +189,17 @@ async function strafe(p, mouse) {
   await p.keyboard.up('KeyA')
 }
 
+async function mixControls(p, t) {
+  const music = p.getByRole('slider', { name: t('Музыка', 'Music') })
+  const effects = p.getByRole('slider', { name: t('Эффекты', 'Effects') })
+  await music.press('Home')
+  assert.equal(await music.inputValue(), '0')
+  assert.equal(await effects.inputValue(), '100')
+  await music.fill('35')
+  await effects.fill('80')
+  await shot(p, 'pause')
+}
+
 async function startFromMenu(p, t) {
   if (p.en) {
     await button(p, 'EN').click()
@@ -171,9 +222,12 @@ async function startFromMenu(p, t) {
   assert.equal(await p.locator('.floorplan button:enabled').count(), 0)
   await p.keyboard.press('m')
   await p.keyboard.press('Escape')
+  await mixControls(p, t)
   await button(p, t('Как играть', 'How to play')).click()
   await button(p, t('Назад', 'Back')).click()
   assert.equal(await p.locator('#heading').innerText(), t('Пауза', 'Pause'))
+  assert.equal(await p.locator('[data-volume=music]').inputValue(), '35')
+  assert.equal(await p.locator('[data-volume=effects]').inputValue(), '80')
   await button(p, t('Продолжить', 'Resume')).click()
   await p.keyboard.press('f')
 }
@@ -291,6 +345,8 @@ async function phone() {
   assert.ok(await p.locator('#sprint.cool').isVisible())
   await shot(p, 'phone-play')
   await button(p, 'Пауза').tap()
+  await p.locator('[data-volume=music]').tap()
+  assert.notEqual(await p.locator('[data-volume=music]').inputValue(), '45')
   await button(p, 'Продолжить').tap()
   assert.ok(await p.locator('dialog').isHidden())
   console.log('Phone: 390x844, touch movement, dash, pause and resume OK')
@@ -298,6 +354,7 @@ async function phone() {
 }
 try {
   browser = await chromium.launch()
+  await soundtrack()
   await Promise.all([desktop(false), desktop(true), phone()])
   assert.deepEqual(errors, [])
   console.log(`Browser OK, screenshots: ${dir}`)

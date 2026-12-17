@@ -3,24 +3,27 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "node tools/vendor.mjs && tsc",
-    "build": "tsc && sitekit build",
+    "prepare": "node tools/vendor.mjs && npm run compile",
+    "compile": "tsc --noEmit && tsc -p tsconfig.client.json",
+    "build": "npm run compile && node tools/bundle.mjs && sitekit build",
     "portable": "npm run build && node tools/portable.mjs",
-    "dev": "tsc && sitekit dev",
-    "test": "tsc && node --test tests/*.test.mjs",
+    "dev": "node tools/bundle.mjs --watch",
+    "test": "npm run compile && node --test tests/*.test.mjs",
     "test:browser": "npm run build && node tests/browser.mjs",
-    "format": "prettier --write 'engine/**/*.ts' 'src/assets/**/*.js' 'tests/**/*.mjs' 'tools/**/*.mjs' eslint.config.js",
-    "format:check": "prettier --check 'engine/**/*.ts' 'src/assets/**/*.js' 'tests/**/*.mjs' 'tools/**/*.mjs' eslint.config.js",
-    "lint": "eslint engine src/assets tests tools eslint.config.js --max-warnings 0",
-    "quality": "tsc --noEmit && npm run lint && npm run format:check",
+    "format": "prettier --write 'engine/**/*.ts' 'client/**/*.ts' 'tests/**/*.mjs' 'tools/**/*.mjs' eslint.config.js",
+    "format:check": "prettier --check 'engine/**/*.ts' 'client/**/*.ts' 'tests/**/*.mjs' 'tools/**/*.mjs' eslint.config.js",
+    "lint": "eslint engine client tests tools eslint.config.js --max-warnings 0",
+    "quality": "npm run compile && npm run lint && npm run format:check",
     "check": "npm run quality && npm test && npm run test:browser",
     "specs:restore": "node tools/restore.mjs",
-    "check:stock": "tsc && node tools/check-stock.mjs"
+    "check:stock": "npm run compile && node tools/check-stock.mjs"
   },
   "dependencies": {
+    "@debuffjp/core": "0.36.0",
     "@fontsource/pixelify-sans": "5.3.1",
     "@fontsource/tiny5": "5.3.2",
-    "pixi.js": "8.23.0"
+    "plonkjs": "0.4.1",
+    "spryte": "0.18.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

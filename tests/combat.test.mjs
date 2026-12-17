@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Run } from '../src/assets/engine/game.js'
-import { tick } from '../src/assets/engine/input.js'
-import { spawn, updateEnemy } from '../src/assets/engine/enemies.js'
-import { shoot, updatePlayer } from '../src/assets/engine/player.js'
-import { advanceShot } from '../src/assets/engine/projectiles.js'
+import { Run } from '../dist/engine/game.js'
+import { tick } from '../dist/engine/input.js'
+import { spawn, updateEnemy } from '../dist/engine/enemies.js'
+import { shoot, updatePlayer } from '../dist/engine/player.js'
+import { advanceShot } from '../dist/engine/projectiles.js'
 
 function firstAttack(type, shotCount) {
   const cues = []

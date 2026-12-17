@@ -29,11 +29,3 @@ export function cardinal(x: number, y: number) {
   return directions[y > 0 ? 2 : 0]
 }
 export const tick = 1 / 60
-export function advance(lag: number, seconds: number, step: () => void) {
-  lag += Math.max(0, Math.min(0.1, seconds))
-  while (lag >= tick) {
-    step()
-    lag -= tick
-  }
-  return lag
-}

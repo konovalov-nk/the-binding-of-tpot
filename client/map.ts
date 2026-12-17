@@ -1,7 +1,10 @@
 import { image } from './art.js'
 import { t, perk } from './lang.js'
 
-const $ = id => document.getElementById(id)
+import type { Run } from '../engine/game.js'
+import type { Room } from '../engine/floor.js'
+import type { Point } from '../engine/arena.js'
+import { byId as $ } from './dom.js'
 const icons = {
   fan: 'cup',
   power: 'tea',
@@ -13,12 +16,12 @@ const icons = {
   speed: 'berry',
   pierce: 'coin',
 }
-function state(run, room) {
+function state(run: Run, room: Room) {
   if (room === run.cell) return 'here'
   return room.cleared ? 'clear' : 'unknown'
 }
-const position = (run, p) => `left:${(100 * p.x) / run.w}%;top:${(100 * p.y) / run.h}%`
-export function plan(run, mini = false) {
+const position = (run: Run, p: Point) => `left:${(100 * p.x) / run.w}%;top:${(100 * p.y) / run.h}%`
+export function plan(run: Run, mini = false) {
   const left = Math.min(...run.map.map(c => c.x))
   const top = Math.min(...run.map.map(c => c.y))
   return run.map
@@ -33,7 +36,7 @@ export function plan(run, mini = false) {
     })
     .join('')
 }
-export function mapHud(run) {
+export function mapHud(run: Run) {
   $('mini').innerHTML = plan(run, true)
   $('mini').ariaLabel = $('mini').title = t('Карта (M)', 'Map (M)')
   $('gates').innerHTML = run.cell.exits

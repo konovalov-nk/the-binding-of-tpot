@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sound, unlock, toggle } from '../src/assets/sound.js'
+import { sound, unlock, toggle } from '../dist/client/sound.js'
 
 test('Audio unlock, distinct attack envelopes, mute, resume and finite oscillator lifetime', () => {
   const events = []

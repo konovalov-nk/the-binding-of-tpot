@@ -163,7 +163,8 @@ button:active, .btn:active, a.offer:active { transform: translateY(2px); filter:
 }
 #frame.portrait { --px: min(100vw / 270, 100dvh / 496); --width: 264 }
 #board { position: relative; box-shadow: 0 0 0 1em #655076, 0 0 0 3em #100b21; background: #17142c; cursor: crosshair }
-canvas { width: 100%; display: block }
+/* debuff sets inline logical dimensions. Scale the bitmap together with its DOM hit areas. */
+#battle { width: 100% !important; height: auto !important; display: block }
 #flash { position: absolute; inset: 0; box-shadow: inset 0 0 23em 4em #ef2c4f; pointer-events: none; opacity: 0 }
 .strip { height: 31em; width: 100%; display: flex; align-items: center; justify-content: space-between; position: relative; padding-inline: 3em }
 .actions .square { font-size: 19em }
@@ -267,6 +268,21 @@ dialog[open] { animation: enter .15s steps(4) }
 dialog .square { position: absolute; right: 12px; top: 12px; font-size: clamp(32px, 4.6vmin, 43px) }
 dialog h2 { color: var(--gold); font: 1.9em/1 Tiny; text-shadow: 0 3px #772d3e; margin: .15em auto .4em; padding-inline: 1em }
 dialog h2:focus { outline: none }
+.volume { display: grid; grid-template-columns: 5em 1fr 3em; align-items: center; gap: .55em;
+  margin: .4em auto; max-width: 22em; color: #ffe4a8; font: 1em Tiny; text-align: left }
+.volume input {
+  appearance: none; min-width: 0; width: 100%; height: 2em; cursor: pointer; margin: 0;
+  background: linear-gradient(90deg, var(--gold) var(--level), #19132d var(--level)) center / 100% 7px no-repeat;
+}
+.volume input::-webkit-slider-thumb {
+  appearance: none; width: 13px; height: 19px; background: var(--gold);
+  border: 2px solid #fff1ca; box-shadow: inset 0 -3px #d57239, 2px 2px #19132d;
+}
+.volume input::-moz-range-thumb {
+  width: 9px; height: 15px; border-radius: 0; background: var(--gold);
+  border: 2px solid #fff1ca; box-shadow: inset 0 -3px #d57239, 2px 2px #19132d;
+}
+.volume output { text-align: right }
 dialog h3 { font: 1.15em/1.1 Pixel; color: #ffe4a8 }
 dialog p { color: #dbcfe6; margin-bottom: .85em }
 dialog small, .note { font: .82em/1.28 Pixel; color: #beb3d1 }

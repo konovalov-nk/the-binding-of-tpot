@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Run } from '../src/assets/engine/game.js'
-import { controls, cardinal, advance, tick } from '../src/assets/engine/input.js'
+import { FixedClock } from '@debuffjp/core'
+import { Run } from '../dist/engine/game.js'
+import { controls, cardinal, tick } from '../dist/engine/input.js'
+import { clock } from '../dist/client/play.js'
 
 test('WASD strafes while the last held arrow fires repeated cardinal tears; release stops', () => {
   const keys = new Set(['KeyA', 'ArrowUp', 'ArrowRight'])
@@ -25,11 +27,11 @@ test('WASD strafes while the last held arrow fires repeated cardinal tears; rele
 })
 
 test('Fixed steps preserve fractional frames, limit catch-up and ignore negative deltas', () => {
-  let count = 0,
-    lag = 0
-  for (const dt of [tick / 2, -1, tick / 2, 1]) lag = advance(lag, dt, () => count++)
-  assert.equal(count, 7)
-  assert.ok(lag < tick)
+  const timer = new FixedClock(clock)
+  const run = new Run(6)
+  for (const dt of [tick / 2, -1, tick / 2, 1]) timer.advance(dt, step => run.step(step))
+  assert.equal(timer.tick, 7)
+  assert.ok(Math.abs(run.time - 7 * tick) < 1e-9)
 })
 
 test('Auto aim, manual targeting, dodge immunity, cooldown and pause', () => {
