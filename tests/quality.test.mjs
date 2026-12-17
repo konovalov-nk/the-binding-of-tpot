@@ -1,6 +1,26 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ESLint } from 'eslint'
+import { catalogChecker } from '../tools/spec-language.mjs'
+
+test('The catalog check locates missing reasons, ambiguous requirements and long sentences', () => {
+  const checkRecord = catalogChecker()
+  const spec = { type: 'spec', id: 'SPEC-example', title: 'Door control' }
+  const how = 'The door opens when the room is clear.'
+  const description = `Why:\nThe hero must fight each enemy.\n\nHow:\n${how}`
+  assert.deepEqual(checkRecord({ ...spec, description }), [])
+  assert.match(checkRecord({ ...spec, description: how })[0], /SPEC-example.description/)
+  const ac = { type: 'acceptance_criterion', id: 'AC-example', title: 'Exit' }
+  const intent = `The door should open; the avatar can move. The hero ${'can move '.repeat(15)}now.`
+  const errors = checkRecord({ ...ac, intent }).join('\n')
+  for (const rule of ['modal-verb', 'semicolon', 'word-list', 'sentence-length']) {
+    assert.ok(errors.includes(`[${rule}]`), errors)
+  }
+  assert.match(errors, /AC-example.intent:1:/)
+  const withDictionary = catalogChecker(['exit', 'the', 'door', 'opens'])
+  assert.deepEqual(withDictionary({ ...ac, intent: 'The door opens.' }), [])
+  assert.match(withDictionary({ ...ac, intent: how })[0], /unknown-word/)
+})
 
 // Probe the actual CI configuration in memory. A new ignore pattern, parser
 // override or disabled rule must not silently remove these guarantees.

@@ -41,6 +41,30 @@ test('A stationary player hears changing phrases after 4, 8 or 12 bars, independ
   assert.notDeepEqual(history(6, 1), history(41, 1))
 })
 
+test('About 30% of both home themes and episodes change at the first opportunity', () => {
+  const first = []
+  const second = []
+  for (let seed = 0; seed < 512; seed++) {
+    const [episode, home] = history(seed, 1)
+    if (episode.bar === 4) first.push(episode.reel)
+    if (home.bar - episode.bar === 4) second.push(home.reel)
+  }
+  const nearThirtyPercent = sample => Math.abs(sample.length / 512 - 0.3) < 0.06
+  assert.ok(nearThirtyPercent(first))
+  assert.ok(nearThirtyPercent(second))
+  assert.deepEqual(new Set(first), new Set(['rain', 'lanterns']))
+})
+
+test('A request can use the first pickup, but a late request waits for the next bar', () => {
+  const director = new Director(41, 0)
+  director.follow(12, 1)
+  assert.equal(director.current, homes[1])
+  director.follow(30, 2)
+  assert.equal(director.current, homes[1])
+  director.follow(44, 2)
+  assert.equal(director.current, homes[2])
+})
+
 test('Every reel has a distinct motif and bass line, with space for the common pickup', () => {
   const steps = songSteps(theme)
   const events = notes(theme, 0, steps)

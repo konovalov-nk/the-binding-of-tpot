@@ -26,7 +26,16 @@ test('WASD strafes while the last held arrow fires repeated cardinal tears; rele
   assert.equal(cardinal(2, 2), undefined)
 })
 
+test('Opposite keys cancel and a four-pixel stick movement fires even on the boundary', () => {
+  assert.equal(controls(new Set(['KeyW', 'KeyS'])).y, 0)
+  assert.deepEqual(cardinal(4, 0), [1, 0])
+  assert.deepEqual(cardinal(0, -4), [0, -1])
+  assert.deepEqual(cardinal(3, -3), [0, -1])
+})
+
 test('Fixed steps preserve fractional frames, limit catch-up and ignore negative deltas', () => {
+  // A zero step would prevent the clock from ever finishing a frame.
+  assert.equal(clock.step, 1 / 60)
   const timer = new FixedClock(clock)
   const run = new Run(6)
   for (const dt of [tick / 2, -1, tick / 2, 1]) timer.advance(dt, step => run.step(step))

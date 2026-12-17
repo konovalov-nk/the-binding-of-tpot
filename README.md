@@ -182,6 +182,7 @@ date. If a price crosses a budget threshold, review the product pairs and run
 npm test
 npm run format    # Apply Prettier
 npm run quality
+npm run test:mutation
 npx playwright install chromium --only-shell
 npm run test:browser
 npm run portable
@@ -189,15 +190,35 @@ node tests/browser.mjs "file://$PWD/the-binding-of-tpot.html"
 node tests/browser.mjs https://the-binding-of-tpot.br11k.dev/
 ```
 
-`npm run check` runs the quality checks, tests, build and Playwright suite.
-GitHub Actions runs `npm run quality` and `npm test` on pushes and pull requests.
+`npm run check` runs the quality checks, Node tests, mutation tests, build and
+Playwright suite. GitHub Actions runs `npm run quality`, `npm test` and
+`npm run test:mutation` on pushes and pull requests.
 
-`quality` checks strict TypeScript, ESLint with SonarJS, and Prettier formatting.
+`quality` checks strict TypeScript, ESLint with SonarJS, Prettier formatting
+and the language of the Coherence catalog.
 Source files, tests and tools share two limits per function: **5 points of
 cognitive complexity and 60 lines** excluding blank lines and comments.
 Modules in `engine/` can only import sibling modules statically.
 `tests/quality.test.mjs` checks these rules with examples, including functions
 that score 5 and 6.
+
+### Mutation tests
+
+A test can move the hero and still miss a reversal of the vertical controls.
+[Henka](https://debuff.jp/henka/) makes one change at a time to
+`engine/input.ts` or `client/music/director.ts`. The [Node adapter](tools/mutate.mjs)
+tests a clean copy first. It then compiles each change in a temporary directory
+and starts the controls, music and reel tests in a fresh process.
+
+Open `.coherence/runs/henka/missed.txt` to find changes that no test detected.
+Add an assertion about the affected behavior. If a change preserves the
+contract, document the reason in `harmless`. For example, the dominant
+component of the stick outside the dead zone cannot be zero. Henka still
+tests these changes and reports a failure as `brittle`. A missed fault,
+a brittle test or an incomplete run fails the check. `outcomes.json`
+contains the full report.
+
+### Other checks
 
 To enable the [SonarQube quality gate](https://github.com/konovalov-nk/the-binding-of-tpot/issues/6),
 add `SONAR_TOKEN` as a GitHub Actions secret. Set `SONAR_ORGANIZATION` for
@@ -217,7 +238,7 @@ Screenshots go to `.coherence/runs/browser/` for local tests and
 ## Coherence specifications
 
 [.coherence/catalog.jsonl](.coherence/catalog.jsonl) contains 10 specifications,
-13 `depends_on` relationships, 20 acceptance criteria and their `verified_by`
+13 `depends_on` relationships, 22 acceptance criteria and their `verified_by`
 links to test commands.
 
 | Slugs | Coherence level | `SPEC-tpot-` suffixes |
@@ -225,6 +246,45 @@ links to test commands.
 | `gameplay/run`, `gameplay/exploration`, `gameplay/kettles` | product | run, explore, shop |
 | `system/floors`, `system/combat`, `system/render`, `system/music` | system | floors, combat, view, music |
 | `foundation/input`, `foundation/audio`, `foundation/build` | foundation | input, audio, build |
+
+### Specification language
+
+Write the reason in Coherence before you describe the method. Use this format
+for the description of each specification:
+
+```text
+Why:
+The player can stay in one room for a long time. Room changes do not measure the duration of a theme.
+
+How:
+The music clock counts bars at the current tempo. A pause stops the count.
+```
+
+Give each acceptance criterion an observable result and link it to a test.
+After a change, check the live development database and export it for CI:
+
+```sh
+npm run lint:specs -- --live
+coherence-bootstrap db export-jsonl --env dev --out .coherence/catalog.jsonl
+npm run lint:specs
+```
+
+The [language check](tools/spec-language.mjs) uses a pinned version of
+[ste-lint](https://www.npmjs.com/package/@mark1russell7/ste-lint) for a subset
+of the **ASD-STE100 Issue 9** rules. It checks titles, descriptions, acceptance
+criteria and link notes. Checks include sentence length (20 words for
+instructions, 25 for descriptions), paragraph length, modal verbs and
+semicolons. The `Why` and `How` sections and terms such as `hero` and
+`upgrade` are project conventions. Each finding gives the record ID and field.
+
+The default check works offline without a model or the official dictionary.
+For a vocabulary check, set `STE_DICTIONARY` to the path of a local JSON
+dictionary in the `ste-lint` format. Use a copy outside the repository.
+Review the accuracy of the reason, the meaning of words in context and the
+technical terms against [the standard](https://www.asd-ste100.org/).
+[A clean report does not certify conformity.](https://www.asd-ste100.org/STEsoftware.html)
+
+### Verification and restore
 
 To verify all specifications (`shop` requires internet access):
 
